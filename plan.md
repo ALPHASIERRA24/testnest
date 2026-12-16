@@ -580,6 +580,7 @@ About 40 testers with varied profiles, 12 founders, 25 ideas across sectors, sta
 
 ### 19.4 Change log
 
+- 2026-12-16: Added per-milestone deep-dive guides under `docs/milestones/M<n>-*.md` (referenced from `docs/LEARNING.md`) after each milestone completes.
 - 2026-12-15: Removed Docker. Development uses Neon cloud PostgreSQL from day one (dev and test branches); CI uses GitHub Actions' built-in Postgres service.
 - 2026-12-14: Added comments and discussion, search, the feed fallback, public-by-default ideas, the positioning line, the setup checklist (2.1), common problems (2.2) and rules 11–13 on guiding the owner through setup and errors.
 - _(agent: record any further change here, with the date and reason)_
