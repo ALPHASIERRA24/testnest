@@ -1,0 +1,15 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// Full domain models will be added in Milestone M1.
+model HealthCheckPing {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+}

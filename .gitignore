@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Environment variables (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Neon local branch link
+.neon
+
+# Build outputs
+dist/
+build/
+.turbo/
+*.tsbuildinfo
+
+# Logs & test artifacts
+logs/
+*.log
+coverage/
+playwright-report/
+test-results/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

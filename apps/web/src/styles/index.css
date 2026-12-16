@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --accent-primary: #2448c8;
+}
+
+@layer base {
+  body {
+    background-color: #f7f6f2;
+    color: #121417;
+  }
+}
