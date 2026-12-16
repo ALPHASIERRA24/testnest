@@ -50,6 +50,9 @@ jobs:
       - name: Generate Prisma client
         run: npm run db:generate
 
+      - name: Apply Prisma migrations
+        run: npm run db:migrate:deploy
+
       - name: Build shared and workspaces
         run: npm run build
 

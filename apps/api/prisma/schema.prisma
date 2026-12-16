@@ -8,8 +8,918 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-// Full domain models will be added in Milestone M1.
-model HealthCheckPing {
+// -----------------------------------------------------------------------------
+// Enums (mirrored 1:1 with packages/shared/src/enums.ts)
+// -----------------------------------------------------------------------------
+
+enum UserRole {
+  FOUNDER
+  TESTER
+  BOTH
+}
+
+enum AuthProvider {
+  GOOGLE
+  GITHUB
+  LINKEDIN
+}
+
+enum EmailTokenType {
+  VERIFY
+  RESET
+}
+
+enum AgeGroup {
+  AGE_18_24
+  AGE_25_34
+  AGE_35_44
+  AGE_45_54
+  AGE_55_PLUS
+}
+
+enum Profession {
+  STUDENT
+  SOFTWARE_IT
+  BUSINESS_SALES
+  DESIGN_CREATIVE
+  HEALTHCARE
+  EDUCATION
+  FINANCE
+  GOVERNMENT
+  SELF_EMPLOYED
+  HOMEMAKER
+  OTHER
+}
+
+enum LifeStage {
+  STUDENT
+  EARLY_CAREER
+  WORKING_PROFESSIONAL
+  PARENT
+  BUSINESS_OWNER
+  RETIRED
+}
+
+enum Sector {
+  FINTECH
+  HEALTHTECH
+  EDTECH
+  FOOD_BEVERAGE
+  D2C
+  SAAS
+  SOCIAL
+  ENTERTAINMENT
+  AGRITECH
+  LOGISTICS
+  AI_ML
+  SUSTAINABILITY
+  REAL_ESTATE
+  TRAVEL
+  FITNESS_WELLNESS
+  OTHER
+}
+
+enum ProblemArea {
+  SAVING_MONEY
+  HEALTH_FITNESS
+  CAREER_GROWTH
+  LEARNING
+  PRODUCTIVITY
+  MENTAL_WELLBEING
+  PARENTING
+  TRAVEL
+  SHOPPING
+  FOOD
+  HOME_LIVING
+  SAFETY
+  ENTERTAINMENT
+  STARTING_BUSINESS
+}
+
+enum IdeaStage {
+  JUST_AN_IDEA
+  BUILDING
+  PROTOTYPE_READY
+  LAUNCHED
+}
+
+enum IdeaTrack {
+  THEORY
+  PROTOTYPE
+}
+
+enum PrototypeType {
+  WEBSITE
+  DESIGN
+  ANDROID
+  IOS
+  VIDEO
+}
+
+enum IdeaVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum IdeaStatus {
+  DRAFT
+  LIVE
+  CLOSED
+  HIDDEN
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+enum CustomQuestionType {
+  TEXT
+  CHOICE
+}
+
+enum PayMode {
+  MONTHLY
+  ONE_TIME
+}
+
+enum ReactionValue {
+  USE
+  MAYBE
+  PASS
+}
+
+enum DisappointmentLevel {
+  VERY_DISAPPOINTED
+  SOMEWHAT_DISAPPOINTED
+  NOT_DISAPPOINTED
+}
+
+enum PayBand {
+  NOTHING
+  FREE_ONLY
+  INR_1_99
+  INR_100_499
+  INR_500_1999
+  INR_2000_PLUS
+}
+
+enum ReviewStatus {
+  VISIBLE
+  HIDDEN
+}
+
+enum TestParticipationStatus {
+  ACTIVE
+  COMPLETED
+  DROPPED
+}
+
+enum AiReportStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+}
+
+enum NotificationType {
+  NEW_MATCH
+  CHECKIN_DUE
+  COMMENT_REPLY
+  COMMENT_MENTION
+  NEW_COMMENT
+  ITERATION_UPDATE
+  REVIEW_HELPFUL
+  BADGE_EARNED
+  INTRO_REQUEST
+  INTRO_RESPONSE
+}
+
+enum ReputationTier {
+  NEW
+  TRUSTED
+  TOP
+}
+
+enum CreditReason {
+  SIGNUP_BONUS
+  REVIEW
+  CHECKIN
+  HELPFUL
+  POST_THEORY
+  POST_PROTOTYPE
+  PURCHASE
+  REFUND
+}
+
+enum PaymentStatus {
+  CREATED
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum InvestorStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum IntroRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum CommentStatus {
+  VISIBLE
+  HIDDEN
+  DELETED
+}
+
+enum ContentTargetType {
+  IDEA
+  REVIEW
+  COMMENT
+  USER
+}
+
+enum ContentReportStatus {
+  OPEN
+  RESOLVED
+}
+
+// -----------------------------------------------------------------------------
+// Users, Auth & Profiles
+// -----------------------------------------------------------------------------
+
+model User {
+  id                  String                   @id @default(cuid())
+  email               String                   @unique
+  emailVerified       Boolean                  @default(false)
+  passwordHash        String?
+  username            String?                  @unique
+  name                String?
+  avatarUrl           String?
+  role                UserRole                 @default(TESTER)
+  onboardingCompleted Boolean                  @default(false)
+  isAdmin             Boolean                  @default(false)
+  isBanned            Boolean                  @default(false)
+  linkedinVerified    Boolean                  @default(false)
+  reputation          Float                    @default(0)
+  reputationTier      ReputationTier           @default(NEW)
+  currentStreak       Int                      @default(0)
+  longestStreak       Int                      @default(0)
+  lastActiveDate      DateTime?
+  consentAt           DateTime?
+  notificationPrefs   Json                     @default("{}")
+  deletedAt           DateTime?
+  searchVector        Unsupported("tsvector")?
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+
+  accounts             Account[]
+  refreshTokens        RefreshToken[]
+  emailTokens          EmailToken[]
+  profile              Profile?
+  ideas                Idea[]
+  ideaMatches          IdeaMatch[]
+  ideaViews            IdeaView[]
+  confidentialityTerms ConfidentialityAcceptance[]
+  reactions            Reaction[]
+  reviews              Review[]
+  testParticipations   TestParticipation[]
+  followers            Follow[]                 @relation("UserFollowers")
+  following            Follow[]                 @relation("UserFollowing")
+  notifications        Notification[]
+  userBadges           UserBadge[]
+  userPerks            UserPerk[]
+  creditLedger         CreditLedger[]
+  payments             Payment[]
+  investorApplication  InvestorApplication?
+  introRequests        IntroRequest[]
+  comments             Comment[]
+  commentVotes         CommentVote[]
+  contentReports       ContentReport[]
+
+  @@index([searchVector], type: Gin)
+}
+
+model Account {
+  id                String       @id @default(cuid())
+  userId            String
+  provider          AuthProvider
+  providerAccountId String
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model EmailToken {
+  id        String         @id @default(cuid())
+  userId    String
+  type      EmailTokenType
+  tokenHash String         @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Profile {
+  id          String        @id @default(cuid())
+  userId      String        @unique
+  ageGroup    AgeGroup
+  city        String
+  state       String
+  profession  Profession
+  lifeStage   LifeStage
+  interests   Sector[]
+  problems    ProblemArea[]
+  bio         String?
+  college     String?
+  company     String?
+  linkedinUrl String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// -----------------------------------------------------------------------------
+// Ideas, Targets, Media, Versions & Matching
+// -----------------------------------------------------------------------------
+
+model Idea {
+  id              String                   @id @default(cuid())
+  founderId       String
+  title           String
+  pitch           String
+  problem         String
+  howItWorks      String
+  category        Sector
+  stage           IdeaStage
+  track           IdeaTrack
+  durationDays    Int
+  prototypeType   PrototypeType?
+  prototypeUrl    String?
+  visibility      IdeaVisibility           @default(PUBLIC)
+  status          IdeaStatus               @default(DRAFT)
+  showToInvestors Boolean                  @default(false)
+  payMode         PayMode                  @default(MONTHLY)
+  startsAt        DateTime?
+  endsAt          DateTime?
+  currentVersion  Int                      @default(1)
+  searchVector    Unsupported("tsvector")?
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+
+  founder              User                       @relation(fields: [founderId], references: [id], onDelete: Cascade)
+  target               IdeaTarget?
+  versions             IdeaVersion[]
+  media                IdeaMedia[]
+  customQuestions      CustomQuestion[]
+  matches              IdeaMatch[]
+  views                IdeaView[]
+  confidentialityTerms ConfidentialityAcceptance[]
+  reactions            Reaction[]
+  reviews              Review[]
+  participations       TestParticipation[]
+  iterationUpdates     IterationUpdate[]
+  aiSummaries          AiSummary[]
+  aiReports            AiReport[]
+  shareLinks           ShareLink[]
+  perks                Perk[]
+  ideaOfTheDays        IdeaOfTheDay[]
+  introRequests        IntroRequest[]
+  comments             Comment[]
+
+  @@index([founderId])
+  @@index([status, visibility, category])
+  @@index([searchVector], type: Gin)
+}
+
+model IdeaTarget {
+  id          String        @id @default(cuid())
+  ideaId      String        @unique
+  ageGroups   AgeGroup[]
+  professions Profession[]
+  lifeStages  LifeStage[]
+  interests   Sector[]
+  problems    ProblemArea[]
+  cities      String[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  idea Idea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+}
+
+model IdeaVersion {
+  id         String   @id @default(cuid())
+  ideaId     String
+  number     Int
+  snapshot   Json
+  changeNote String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  idea Idea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+
+  @@unique([ideaId, number])
+  @@index([ideaId])
+}
+
+model IdeaMedia {
+  id        String    @id @default(cuid())
+  ideaId    String
+  type      MediaType
+  url       String
+  publicId  String
+  order     Int
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  idea Idea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+
+  @@index([ideaId])
+}
+
+model CustomQuestion {
+  id        String             @id @default(cuid())
+  ideaId    String
+  order     Int
+  text      String
+  type      CustomQuestionType
+  options   String[]
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  idea    Idea           @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  answers CustomAnswer[]
+
+  @@index([ideaId])
+}
+
+model IdeaMatch {
   id        String   @id @default(cuid())
+  ideaId    String
+  testerId  String
+  score     Int
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  idea   Idea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  tester User @relation(fields: [testerId], references: [id], onDelete: Cascade)
+
+  @@unique([ideaId, testerId])
+  @@index([ideaId])
+  @@index([testerId, score])
+}
+
+model IdeaView {
+  id        String   @id @default(cuid())
+  ideaId    String
+  userId    String
+  viewedAt  DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  idea Idea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([ideaId, userId])
+  @@index([ideaId])
+  @@index([userId])
+}
+
+model ConfidentialityAcceptance {
+  id         String   @id @default(cuid())
+  ideaId     String
+  userId     String
+  acceptedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  idea Idea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([ideaId, userId])
+  @@index([ideaId])
+  @@index([userId])
+}
+
+// -----------------------------------------------------------------------------
+// Feedback, Reviews, Check-ins & Iteration
+// -----------------------------------------------------------------------------
+
+model Reaction {
+  id            String        @id @default(cuid())
+  ideaId        String
+  userId        String
+  versionNumber Int
+  value         ReactionValue
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  idea Idea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([ideaId, userId, versionNumber])
+  @@index([ideaId])
+  @@index([userId])
+}
+
+model Review {
+  id              String              @id @default(cuid())
+  ideaId          String
+  testerId        String
+  versionNumber   Int
+  problemSolved   String
+  payBand         PayBand
+  worry           String
+  disappointment  DisappointmentLevel
+  mainBenefit     String
+  notifyAtLaunch  Boolean             @default(false)
+  durationSeconds Int
+  contentHash     String
+  helpful         Boolean?
+  status          ReviewStatus        @default(VISIBLE)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  idea    Idea           @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  tester  User           @relation(fields: [testerId], references: [id], onDelete: Cascade)
+  answers CustomAnswer[]
+
+  @@unique([ideaId, testerId, versionNumber])
+  @@index([ideaId])
+  @@index([testerId])
+  @@index([contentHash])
+}
+
+model CustomAnswer {
+  id         String   @id @default(cuid())
+  reviewId   String
+  questionId String
+  answer     String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  review   Review         @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  question CustomQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([reviewId, questionId])
+  @@index([reviewId])
+  @@index([questionId])
+}
+
+model TestParticipation {
+  id            String                  @id @default(cuid())
+  ideaId        String
+  testerId      String
+  versionNumber Int
+  joinedAt      DateTime                @default(now())
+  status        TestParticipationStatus @default(ACTIVE)
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+
+  idea     Idea      @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  tester   User      @relation(fields: [testerId], references: [id], onDelete: Cascade)
+  checkIns CheckIn[]
+
+  @@unique([ideaId, testerId, versionNumber])
+  @@index([ideaId])
+  @@index([testerId])
+}
+
+model CheckIn {
+  id               String               @id @default(cuid())
+  participationId  String
+  number           Int
+  dueAt            DateTime
+  completedAt      DateTime?
+  usedThisWeek     Boolean?
+  frequency        String?
+  disappointment   DisappointmentLevel?
+  whatChanged      String?
+  fixFirst         String?
+  remindedDayBefore Boolean             @default(false)
+  remindedDueDay   Boolean              @default(false)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  participation TestParticipation @relation(fields: [participationId], references: [id], onDelete: Cascade)
+
+  @@unique([participationId, number])
+  @@index([participationId])
+  @@index([dueAt])
+}
+
+model IterationUpdate {
+  id            String   @id @default(cuid())
+  ideaId        String
+  versionNumber Int
+  text          String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  idea Idea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+
+  @@index([ideaId])
+}
+
+// -----------------------------------------------------------------------------
+// Reports & AI
+// -----------------------------------------------------------------------------
+
+model AiSummary {
+  id            String   @id @default(cuid())
+  ideaId        String
+  versionNumber Int
+  content       Json
+  generatedAt   DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  idea Idea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+
+  @@unique([ideaId, versionNumber])
+  @@index([ideaId])
+}
+
+model AiReport {
+  id           String         @id @default(cuid())
+  ideaId       String
+  status       AiReportStatus @default(PENDING)
+  content      Json?
+  sources      Json?
+  errorMessage String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  idea Idea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+
+  @@index([ideaId])
+}
+
+model ShareLink {
+  id        String    @id @default(cuid())
+  ideaId    String
+  token     String    @unique
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  idea Idea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+
+  @@index([ideaId])
+}
+
+// -----------------------------------------------------------------------------
+// Engagement, Notifications, Badges & Perks
+// -----------------------------------------------------------------------------
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  follower  User @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followerId])
+  @@index([followingId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  data      Json
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
+
+model Badge {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userBadges UserBadge[]
+}
+
+model UserBadge {
+  id        String   @id @default(cuid())
+  userId    String
+  badgeCode String
+  awardedAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeCode], references: [code], onDelete: Cascade)
+
+  @@unique([userId, badgeCode])
+  @@index([userId])
+  @@index([badgeCode])
+}
+
+model Perk {
+  id        String   @id @default(cuid())
+  ideaId    String
+  text      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  idea      Idea       @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  userPerks UserPerk[]
+
+  @@index([ideaId])
+}
+
+model UserPerk {
+  id        String   @id @default(cuid())
+  userId    String
+  perkId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  perk Perk @relation(fields: [perkId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, perkId])
+  @@index([userId])
+  @@index([perkId])
+}
+
+model IdeaOfTheDay {
+  id        String   @id @default(cuid())
+  date      DateTime @unique @db.Date
+  ideaId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  idea Idea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+
+  @@index([ideaId])
+}
+
+// -----------------------------------------------------------------------------
+// Credits, Payments & Investors
+// -----------------------------------------------------------------------------
+
+model CreditLedger {
+  id        String       @id @default(cuid())
+  userId    String
+  amount    Int
+  reason    CreditReason
+  refId     String?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  userId            String
+  razorpayOrderId   String        @unique
+  razorpayPaymentId String?
+  amountPaise       Int
+  credits           Int
+  status            PaymentStatus @default(CREATED)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model InvestorApplication {
+  id            String         @id @default(cuid())
+  userId        String         @unique
+  firm          String?
+  linkedinUrl   String
+  website       String?
+  thesis        String
+  sectors       Sector[]
+  stage         IdeaStage
+  ticketMinLakh Int
+  ticketMaxLakh Int
+  status        InvestorStatus @default(PENDING)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model IntroRequest {
+  id         String             @id @default(cuid())
+  investorId String
+  ideaId     String
+  message    String
+  status     IntroRequestStatus @default(PENDING)
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  investor User @relation(fields: [investorId], references: [id], onDelete: Cascade)
+  idea     Idea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+
+  @@unique([investorId, ideaId])
+  @@index([investorId])
+  @@index([ideaId])
+}
+
+// -----------------------------------------------------------------------------
+// Comments & Moderation
+// -----------------------------------------------------------------------------
+
+model Comment {
+  id        String        @id @default(cuid())
+  ideaId    String
+  authorId  String
+  parentId  String?
+  body      String
+  editedAt  DateTime?
+  status    CommentStatus @default(VISIBLE)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  idea    Idea          @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  author  User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent  Comment?      @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[]     @relation("CommentReplies")
+  votes   CommentVote[]
+
+  @@index([ideaId])
+  @@index([authorId])
+  @@index([parentId])
+}
+
+model CommentVote {
+  id        String   @id @default(cuid())
+  commentId String
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  comment Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId])
+  @@index([commentId])
+  @@index([userId])
+}
+
+model ContentReport {
+  id         String              @id @default(cuid())
+  reporterId String
+  targetType ContentTargetType
+  targetId   String
+  reason     String
+  status     ContentReportStatus @default(OPEN)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@index([reporterId])
+  @@index([targetType, targetId])
+  @@index([status])
 }
