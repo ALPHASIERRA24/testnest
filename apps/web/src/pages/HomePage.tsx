@@ -1,29 +1,45 @@
 import { useQuery } from '@tanstack/react-query';
-import { Activity, CheckCircle2, Compass, FlaskConical, RefreshCw } from 'lucide-react';
+import {
+  Activity,
+  BadgeCheck,
+  CheckCircle2,
+  Compass,
+  FlaskConical,
+  MailWarning,
+  RefreshCw,
+} from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { SiteHeader } from '@/components/layout/SiteHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { resendVerificationEmail } from '@/features/auth/api';
+import { useAuth } from '@/features/auth/useAuth';
 import { fetchHealth } from '@/lib/api';
 
 export function HomePage() {
+  const { user, isLoading: authLoading } = useAuth();
+  const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['health'],
     queryFn: fetchHealth,
   });
 
+  const handleResend = async () => {
+    setResendState('sending');
+    try {
+      await resendVerificationEmail();
+      setResendState('sent');
+    } catch {
+      setResendState('error');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-canvas text-ink">
-      <header className="border-b border-border bg-surface/80 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-content items-center justify-between px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <span className="font-serif text-2xl tracking-tight text-ink">TestNest</span>
-            <span className="hidden text-sm text-muted sm:inline">
-              Where ideas get tested before they fly.
-            </span>
-          </div>
-          <Badge variant="outline">Milestone M0</Badge>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main className="mx-auto max-w-content px-4 py-12 sm:px-6 sm:py-16">
         <section className="max-w-2xl space-y-5">
@@ -35,7 +51,73 @@ export function HomePage() {
             Post a startup idea or prototype, match with real target users, and collect structured
             feedback alongside sourced market research.
           </p>
+          {!authLoading && !user && (
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Link
+                to="/signup"
+                className="inline-flex h-11 items-center justify-center rounded-lg bg-accent px-6 text-sm font-medium text-accent-foreground hover:bg-accent/90"
+              >
+                Get started free
+              </Link>
+              <Link
+                to="/login"
+                className="inline-flex h-11 items-center justify-center rounded-lg border border-border bg-surface px-6 text-sm font-medium text-ink hover:bg-canvas"
+              >
+                Log in
+              </Link>
+            </div>
+          )}
         </section>
+
+        {user && (
+          <section className="mt-8">
+            <Card>
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle className="flex items-center gap-2">
+                    Signed in as {user.name ?? user.email}
+                    {user.linkedinVerified && (
+                      <Badge className="gap-1">
+                        <BadgeCheck className="h-3.5 w-3.5" />
+                        Verified
+                      </Badge>
+                    )}
+                  </CardTitle>
+                  <Badge variant={user.onboardingCompleted ? 'success' : 'outline'}>
+                    {user.onboardingCompleted ? 'Profile complete' : 'Onboarding in M3'}
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                <p className="text-muted">
+                  Email: <span className="font-medium text-ink">{user.email}</span>
+                </p>
+                {!user.emailVerified && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900">
+                    <div className="flex items-center gap-2">
+                      <MailWarning className="h-4 w-4 shrink-0" />
+                      <span>
+                        Please verify your email address before posting ideas or submitting reviews.
+                      </span>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void handleResend()}
+                      disabled={resendState === 'sending' || resendState === 'sent'}
+                    >
+                      {resendState === 'sent'
+                        ? 'Verification sent!'
+                        : resendState === 'sending'
+                          ? 'Sending...'
+                          : 'Resend verification email'}
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </section>
+        )}
 
         <section className="mt-10 grid gap-6 md:grid-cols-2">
           <Card>

@@ -1,22 +1,40 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HomePage } from './HomePage';
 
 describe('HomePage', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('renders TestNest tagline and health status card', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          ok: true,
-          service: 'testnest-api',
-          database: 'connected',
-          timestamp: new Date().toISOString(),
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      ),
-    );
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('/api/v1/auth/me')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ error: { code: 'UNAUTHORIZED', message: 'No auth' } }), {
+            status: 401,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+      if (url.includes('/api/v1/auth/refresh')) {
+        return Promise.resolve(new Response(null, { status: 401 }));
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            service: 'testnest-api',
+            database: 'connected',
+            timestamp: new Date().toISOString(),
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    });
 
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -33,7 +51,5 @@ describe('HomePage', () => {
     expect(screen.getByText('TestNest')).toBeInTheDocument();
     expect(screen.getByText('Where ideas get tested before they fly.')).toBeInTheDocument();
     expect(await screen.findByText('Connected')).toBeInTheDocument();
-
-    vi.restoreAllMocks();
   });
 });

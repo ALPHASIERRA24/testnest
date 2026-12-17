@@ -16,7 +16,7 @@ When someone uses TestNest:
 | --------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | **M0**    | Monorepo, strict TS, Neon (`dev`/`test`), Express `/health`, React + Vite + Tailwind, CI | [M0 — Project Setup & Foundation](./milestones/M0-setup.md)         |
 | **M1**    | Full Prisma schema (36 tables), first migration, `tsvector` GIN indexes, seed skeleton   | [M1 — Data Model, Migrations & Seed](./milestones/M1-data-model.md) |
-| **M2**    | Email + OAuth auth, JWT httpOnly cookies + refresh rotation, rate limits                 | _Coming after M2 completes_                                         |
+| **M2**    | Email + OAuth auth, JWT httpOnly cookies + refresh rotation, rate limits                 | [M2 — Authentication, OAuth & Cookies](./milestones/M2-auth.md)     |
 | **M3**    | Mandatory 3-step onboarding, profile settings, public profile, username check            | _Coming after M3 completes_                                         |
 | **M4**    | Idea posting, tracks, prototype links, Cloudinary uploads, Explore & full-text search    | _Coming after M4 completes_                                         |
 | **M5**    | `scoreMatch` engine, `IdeaMatch` feed, private idea terms & viewer log                   | _Coming after M5 completes_                                         |

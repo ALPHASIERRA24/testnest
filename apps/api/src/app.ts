@@ -1,3 +1,4 @@
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Request, type Response } from 'express';
 import helmet from 'helmet';
@@ -7,6 +8,7 @@ import { env } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { prisma } from './lib/prisma.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { authRouter } from './modules/auth/routes.js';
 
 export function createApp() {
   const app = express();
@@ -23,6 +25,7 @@ export function createApp() {
     }),
   );
   app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
   app.use(pinoHttp({ logger }));
 
   const handleHealth = async (_req: Request, res: Response<HealthResponse>) => {
@@ -45,6 +48,8 @@ export function createApp() {
 
   app.get('/health', handleHealth);
   app.get('/api/v1/health', handleHealth);
+
+  app.use('/api/v1/auth', authRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
