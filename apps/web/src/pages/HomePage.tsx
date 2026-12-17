@@ -16,10 +16,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { resendVerificationEmail } from '@/features/auth/api';
 import { useAuth } from '@/features/auth/useAuth';
+import { useAppMode } from '@/features/users/useMode';
 import { fetchHealth } from '@/lib/api';
 
 export function HomePage() {
   const { user, isLoading: authLoading } = useAuth();
+  const { mode } = useAppMode();
   const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
 
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
@@ -75,7 +77,7 @@ export function HomePage() {
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <CardTitle className="flex items-center gap-2">
-                    Signed in as {user.name ?? user.email}
+                    Welcome, {user.name ?? user.email}
                     {user.linkedinVerified && (
                       <Badge className="gap-1">
                         <BadgeCheck className="h-3.5 w-3.5" />
@@ -83,15 +85,31 @@ export function HomePage() {
                       </Badge>
                     )}
                   </CardTitle>
-                  <Badge variant={user.onboardingCompleted ? 'success' : 'outline'}>
-                    {user.onboardingCompleted ? 'Profile complete' : 'Onboarding in M3'}
+                  <Badge variant="success">
+                    {mode === 'FOUNDER' ? 'Founder Mode' : 'Tester Mode'}
                   </Badge>
                 </div>
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
-                <p className="text-muted">
-                  Email: <span className="font-medium text-ink">{user.email}</span>
-                </p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-muted">
+                  <span>
+                    Handle:{' '}
+                    {user.username ? (
+                      <Link
+                        to={`/u/${user.username}`}
+                        className="font-medium text-accent hover:underline"
+                      >
+                        @{user.username}
+                      </Link>
+                    ) : (
+                      'Not set'
+                    )}
+                  </span>
+                  <Link to="/settings" className="font-medium text-ink hover:text-accent">
+                    Edit profile &amp; preferences →
+                  </Link>
+                </div>
+
                 {!user.emailVerified && (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900">
                     <div className="flex items-center gap-2">

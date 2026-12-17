@@ -1,22 +1,74 @@
 import { Route, Routes } from 'react-router-dom';
 import { AppProviders } from '@/app/providers';
+import { OnboardingGuard, RequireOnboardedIfSignedIn } from '@/app/RouteGuards';
 import { HomePage } from '@/pages/HomePage';
 import { LoginPage } from '@/pages/LoginPage';
+import { OnboardingPage } from '@/pages/OnboardingPage';
+import { PrivacyPage } from '@/pages/PrivacyPage';
+import { PublicProfilePage } from '@/pages/PublicProfilePage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
+import { SettingsPage } from '@/pages/SettingsPage';
 import { SignupPage } from '@/pages/SignupPage';
+import { TermsPage } from '@/pages/TermsPage';
 import { VerifyEmailPage } from '@/pages/VerifyEmailPage';
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route
+        path="/"
+        element={
+          <RequireOnboardedIfSignedIn>
+            <HomePage />
+          </RequireOnboardedIfSignedIn>
+        }
+      />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
+      <Route path="/verify-email" element={<VerifyEmailPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route
+        path="/onboarding"
+        element={
+          <OnboardingGuard>
+            <OnboardingPage />
+          </OnboardingGuard>
+        }
+      />
+      <Route
+        path="/settings"
+        element={
+          <RequireOnboardedIfSignedIn requireLogin>
+            <SettingsPage />
+          </RequireOnboardedIfSignedIn>
+        }
+      />
+      <Route
+        path="/u/:username"
+        element={
+          <RequireOnboardedIfSignedIn>
+            <PublicProfilePage />
+          </RequireOnboardedIfSignedIn>
+        }
+      />
+      <Route
+        path="*"
+        element={
+          <RequireOnboardedIfSignedIn>
+            <HomePage />
+          </RequireOnboardedIfSignedIn>
+        }
+      />
+    </Routes>
+  );
+}
 
 export function App() {
   return (
     <AppProviders>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignupPage />} />
-        <Route path="/verify-email" element={<VerifyEmailPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
-        <Route path="*" element={<HomePage />} />
-      </Routes>
+      <AppRoutes />
     </AppProviders>
   );
 }

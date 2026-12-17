@@ -48,7 +48,7 @@ describe('Auth pages', () => {
     );
   });
 
-  it('enforces 18+ confirmation and password rules on SignupPage', async () => {
+  it('enforces combined 18+ and Terms/Privacy checkbox with readable links on SignupPage', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
       const url = typeof input === 'string' ? input : input.toString();
       if (url.includes('/api/v1/auth/providers')) {
@@ -64,9 +64,22 @@ describe('Auth pages', () => {
 
     renderWithProviders(<SignupPage />, '/signup');
 
+    expect(screen.getByRole('link', { name: /Terms & Conditions/i })).toHaveAttribute(
+      'href',
+      '/terms',
+    );
+    expect(screen.getByRole('link', { name: /Privacy Notice/i })).toHaveAttribute(
+      'href',
+      '/privacy',
+    );
+
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
 
     expect(await screen.findByText('Name must be at least 2 characters')).toBeInTheDocument();
-    expect(await screen.findByText('You must confirm you are 18 or older')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'You must confirm you are 18+ and agree to the Terms & Privacy Notice',
+      ),
+    ).toBeInTheDocument();
   });
 });

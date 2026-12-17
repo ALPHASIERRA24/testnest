@@ -1,0 +1,308 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  updateProfileSchema,
+  USER_ROLES,
+  type NotificationPrefs,
+  type UpdateProfileInput,
+  type UserRole,
+} from '@testnest/shared';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { SiteHeader } from '@/components/layout/SiteHeader';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { AUTH_QUERY_KEY } from '@/features/auth/useAuth';
+import { fetchMyProfile, updateMyProfile } from '@/features/users/api';
+import {
+  ProfileMatchingFields,
+  type ProfileFieldValues,
+} from '@/features/users/ProfileMatchingFields';
+import { ApiClientError } from '@/lib/api';
+
+const ROLE_LABELS: Record<UserRole, string> = {
+  FOUNDER: 'Founder',
+  TESTER: 'Tester',
+  BOTH: 'Both Founder & Tester',
+};
+
+export function SettingsPage() {
+  const queryClient = useQueryClient();
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['me', 'profile'],
+    queryFn: fetchMyProfile,
+  });
+
+  const [name, setName] = useState('');
+  const [role, setRole] = useState<UserRole>('BOTH');
+  const [username, setUsername] = useState('');
+  const [profile, setProfile] = useState<ProfileFieldValues>({
+    ageGroup: 'AGE_25_34',
+    city: '',
+    state: '',
+    profession: 'SOFTWARE_IT',
+    lifeStage: 'WORKING_PROFESSIONAL',
+    interests: [],
+    problems: [],
+    bio: '',
+    college: '',
+    company: '',
+    linkedinUrl: '',
+  });
+  const [prefs, setPrefs] = useState<NotificationPrefs>({
+    emailMatches: true,
+    emailCheckins: true,
+    emailReplies: true,
+    emailDigest: 'WEEKLY',
+  });
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof ProfileFieldValues, string>>>(
+    {},
+  );
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (!data) return;
+    setName(data.user.name ?? '');
+    setRole(data.user.role);
+    setUsername(data.user.username ?? '');
+    setPrefs(data.notificationPrefs);
+    if (data.profile) {
+      setProfile({
+        ageGroup: data.profile.ageGroup,
+        city: data.profile.city,
+        state: data.profile.state,
+        profession: data.profile.profession,
+        lifeStage: data.profile.lifeStage,
+        interests: data.profile.interests,
+        problems: data.profile.problems,
+        bio: data.profile.bio ?? '',
+        college: data.profile.college ?? '',
+        company: data.profile.company ?? '',
+        linkedinUrl: data.profile.linkedinUrl ?? '',
+      });
+    }
+  }, [data]);
+
+  const updateField = <K extends keyof ProfileFieldValues>(
+    field: K,
+    value: ProfileFieldValues[K],
+  ) => {
+    setProfile((prev) => ({ ...prev, [field]: value }));
+    setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatusMessage(null);
+    setErrorMessage(null);
+
+    const payload: UpdateProfileInput = {
+      name: name.trim() || undefined,
+      role,
+      username: username.trim().toLowerCase(),
+      ...profile,
+      notificationPrefs: prefs,
+    };
+
+    const parsed = updateProfileSchema.safeParse(payload);
+    if (!parsed.success) {
+      const flat = parsed.error.flatten().fieldErrors;
+      setFieldErrors({
+        city: flat.city?.[0],
+        state: flat.state?.[0],
+        interests: flat.interests?.[0],
+        problems: flat.problems?.[0],
+        bio: flat.bio?.[0],
+        linkedinUrl: flat.linkedinUrl?.[0],
+      });
+      setErrorMessage('Please fix the highlighted fields before saving.');
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const updated = await updateMyProfile(parsed.data);
+      queryClient.setQueryData(AUTH_QUERY_KEY, updated.user);
+      queryClient.setQueryData(['me', 'profile'], updated);
+      setStatusMessage('Settings saved.');
+    } catch (err) {
+      setErrorMessage(
+        err instanceof ApiClientError ? err.message : 'Unable to save settings right now.',
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-canvas text-ink">
+      <SiteHeader />
+      <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="font-serif text-3xl tracking-tight">Settings</h1>
+            <p className="text-sm text-muted">
+              Update your role, matching profile, and notification preferences.
+            </p>
+          </div>
+          {data?.user.username && (
+            <Link
+              to={`/u/${data.user.username}`}
+              className="text-sm font-medium text-accent hover:underline"
+            >
+              View public profile →
+            </Link>
+          )}
+        </div>
+
+        {isLoading && (
+          <Card>
+            <CardContent className="py-8 text-sm text-muted">Loading your settings...</CardContent>
+          </Card>
+        )}
+
+        {isError && (
+          <Card>
+            <CardContent className="py-8 text-sm text-red-700">
+              Could not load your profile settings. Please refresh and try again.
+            </CardContent>
+          </Card>
+        )}
+
+        {data && (
+          <form onSubmit={handleSave} className="space-y-6" noValidate>
+            {statusMessage && (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                {statusMessage}
+              </div>
+            )}
+            {errorMessage && (
+              <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+              >
+                {errorMessage}
+              </div>
+            )}
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Account</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="settings-name">Full name</Label>
+                    <Input
+                      id="settings-name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="settings-username">Username</Label>
+                    <Input
+                      id="settings-username"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value.toLowerCase())}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="settings-role">Role</Label>
+                  <select
+                    id="settings-role"
+                    value={role}
+                    onChange={(e) => setRole(e.target.value as UserRole)}
+                    className="flex h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    {USER_ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {ROLE_LABELS[r]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Matching Profile</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ProfileMatchingFields
+                  values={profile}
+                  onChange={updateField}
+                  errors={fieldErrors}
+                />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Email Notifications</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                <label className="flex items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={prefs.emailMatches}
+                    onChange={(e) => setPrefs((p) => ({ ...p, emailMatches: e.target.checked }))}
+                    className="h-4 w-4 rounded border-border accent-accent"
+                  />
+                  <span>New idea matches</span>
+                </label>
+                <label className="flex items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={prefs.emailCheckins}
+                    onChange={(e) => setPrefs((p) => ({ ...p, emailCheckins: e.target.checked }))}
+                    className="h-4 w-4 rounded border-border accent-accent"
+                  />
+                  <span>Prototype check-in reminders</span>
+                </label>
+                <label className="flex items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={prefs.emailReplies}
+                    onChange={(e) => setPrefs((p) => ({ ...p, emailReplies: e.target.checked }))}
+                    className="h-4 w-4 rounded border-border accent-accent"
+                  />
+                  <span>Comment replies &amp; iteration updates</span>
+                </label>
+                <div className="pt-2 space-y-1.5">
+                  <Label htmlFor="settings-digest">Digest frequency</Label>
+                  <select
+                    id="settings-digest"
+                    value={prefs.emailDigest}
+                    onChange={(e) =>
+                      setPrefs((p) => ({
+                        ...p,
+                        emailDigest: e.target.value as NotificationPrefs['emailDigest'],
+                      }))
+                    }
+                    className="flex h-10 w-full max-w-xs rounded-lg border border-border bg-surface px-3 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <option value="WEEKLY">Weekly (Mon 09:00 IST)</option>
+                    <option value="DAILY">Daily</option>
+                    <option value="NONE">Off</option>
+                  </select>
+                </div>
+              </CardContent>
+            </Card>
+
+            <div className="flex justify-end">
+              <Button type="submit" disabled={isSaving}>
+                {isSaving ? 'Saving...' : 'Save settings'}
+              </Button>
+            </div>
+          </form>
+        )}
+      </main>
+    </div>
+  );
+}

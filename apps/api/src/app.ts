@@ -9,6 +9,7 @@ import { logger } from './lib/logger.js';
 import { prisma } from './lib/prisma.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { authRouter } from './modules/auth/routes.js';
+import { meRouter, usersRouter } from './modules/users/routes.js';
 
 export function createApp() {
   const app = express();
@@ -50,6 +51,8 @@ export function createApp() {
   app.get('/api/v1/health', handleHealth);
 
   app.use('/api/v1/auth', authRouter);
+  app.use('/api/v1/users', usersRouter);
+  app.use('/api/v1/me', meRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

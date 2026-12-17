@@ -40,7 +40,7 @@ export function LoginPage() {
     setServerError(null);
     try {
       const user = await login(values);
-      navigate(user.onboardingCompleted ? '/' : '/');
+      navigate(user.onboardingCompleted ? '/' : '/onboarding');
     } catch (err) {
       if (err instanceof ApiClientError) {
         setServerError(err.message);

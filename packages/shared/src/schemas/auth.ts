@@ -8,11 +8,10 @@ export const signupSchema = z.object({
     .string()
     .min(8, 'Password must be at least 8 characters')
     .max(128, 'Password must be at most 128 characters'),
-  isAdult: z.literal(true, {
-    errorMap: () => ({ message: 'You must confirm you are 18 or older' }),
-  }),
-  consentAccepted: z.literal(true, {
-    errorMap: () => ({ message: 'You must accept the terms and privacy notice' }),
+  acceptedTerms: z.literal(true, {
+    errorMap: () => ({
+      message: 'You must confirm you are 18+ and agree to the Terms & Privacy Notice',
+    }),
   }),
 });
 

@@ -28,8 +28,8 @@ export function SignupPage() {
   const onSubmit = async (values: SignupInput) => {
     setServerError(null);
     try {
-      await signup(values);
-      navigate('/');
+      const user = await signup(values);
+      navigate(user.onboardingCompleted ? '/' : '/onboarding');
     } catch (err) {
       if (err instanceof ApiClientError) {
         setServerError(err.message);
@@ -109,30 +109,27 @@ export function SignupPage() {
                 )}
               </div>
 
-              <div className="space-y-2.5 pt-1">
-                <label className="flex items-start gap-2.5 text-sm text-ink">
-                  <input
-                    type="checkbox"
-                    className="mt-1 h-4 w-4 rounded border-border accent-accent"
-                    {...register('isAdult')}
-                  />
-                  <span>I confirm I am 18 or older.</span>
-                </label>
-                {errors.isAdult && <p className="text-xs text-red-700">{errors.isAdult.message}</p>}
-
+              <div className="space-y-1.5 pt-1">
                 <label className="flex items-start gap-2.5 text-sm text-muted">
                   <input
                     type="checkbox"
                     className="mt-1 h-4 w-4 rounded border-border accent-accent"
-                    {...register('consentAccepted')}
+                    {...register('acceptedTerms')}
                   />
                   <span>
-                    I agree to TestNest&apos;s Terms and Privacy Notice (your profile data is used
-                    only for matching ideas and anonymised reports).
+                    I confirm I am 18 or older and agree to TestNest&apos;s{' '}
+                    <Link to="/terms" className="font-medium text-accent hover:underline">
+                      Terms &amp; Conditions
+                    </Link>{' '}
+                    and{' '}
+                    <Link to="/privacy" className="font-medium text-accent hover:underline">
+                      Privacy Notice
+                    </Link>
+                    .
                   </span>
                 </label>
-                {errors.consentAccepted && (
-                  <p className="text-xs text-red-700">{errors.consentAccepted.message}</p>
+                {errors.acceptedTerms && (
+                  <p className="text-xs text-red-700">{errors.acceptedTerms.message}</p>
                 )}
               </div>
 

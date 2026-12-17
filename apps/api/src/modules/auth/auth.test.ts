@@ -30,8 +30,7 @@ describe('Auth module (/api/v1/auth)', () => {
       name: 'Aditya',
       email: 'underage@testnest.dev',
       password: 'short',
-      isAdult: false,
-      consentAccepted: true,
+      acceptedTerms: false,
     });
 
     expect(res.status).toBe(400);
@@ -49,8 +48,7 @@ describe('Auth module (/api/v1/auth)', () => {
       name: 'Rohan Kulkarni',
       email,
       password: 'Password123!',
-      isAdult: true,
-      consentAccepted: true,
+      acceptedTerms: true,
     });
 
     expect(signupRes.status).toBe(201);
@@ -71,8 +69,7 @@ describe('Auth module (/api/v1/auth)', () => {
       name: 'Duplicate',
       email,
       password: 'Password123!',
-      isAdult: true,
-      consentAccepted: true,
+      acceptedTerms: true,
     });
     expect(dupRes.status).toBe(409);
     expect(dupRes.body.error.code).toBe('EMAIL_TAKEN');
