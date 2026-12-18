@@ -1,0 +1,486 @@
+import { Prisma } from '@prisma/client';
+import type { AuthUser, ExploreIdeasQuery, IdeaSummary, IdeaUpsertInput } from '@testnest/shared';
+import { prisma } from '../../lib/prisma.js';
+import { AppError } from '../../middleware/errorHandler.js';
+
+const IDEA_DETAIL_INCLUDE = {
+  founder: {
+    select: {
+      id: true,
+      username: true,
+      name: true,
+      avatarUrl: true,
+      linkedinVerified: true,
+    },
+  },
+  target: true,
+  media: { orderBy: { order: 'asc' as const } },
+  customQuestions: { orderBy: { order: 'asc' as const } },
+  _count: {
+    select: {
+      reactions: true,
+      reviews: true,
+      comments: true,
+    },
+  },
+};
+
+function buildSnapshot(input: IdeaUpsertInput) {
+  return {
+    title: input.title,
+    pitch: input.pitch,
+    problem: input.problem,
+    howItWorks: input.howItWorks,
+    category: input.category,
+    stage: input.stage,
+    track: input.track,
+    durationDays: input.durationDays,
+    prototypeType: input.prototypeType ?? null,
+    prototypeUrl: input.prototypeUrl ?? null,
+    visibility: input.visibility,
+    payMode: input.payMode,
+    media: input.media,
+  };
+}
+
+function formatIdeaDetail(idea: Prisma.IdeaGetPayload<{ include: typeof IDEA_DETAIL_INCLUDE }>) {
+  return {
+    id: idea.id,
+    founderId: idea.founderId,
+    title: idea.title,
+    pitch: idea.pitch,
+    problem: idea.problem,
+    howItWorks: idea.howItWorks,
+    category: idea.category,
+    stage: idea.stage,
+    track: idea.track,
+    durationDays: idea.durationDays,
+    prototypeType: idea.prototypeType,
+    prototypeUrl: idea.prototypeUrl,
+    visibility: idea.visibility,
+    status: idea.status,
+    showToInvestors: idea.showToInvestors,
+    payMode: idea.payMode,
+    startsAt: idea.startsAt?.toISOString() ?? null,
+    endsAt: idea.endsAt?.toISOString() ?? null,
+    currentVersion: idea.currentVersion,
+    createdAt: idea.createdAt.toISOString(),
+    updatedAt: idea.updatedAt.toISOString(),
+    founder: idea.founder,
+    target: idea.target
+      ? {
+          ageGroups: idea.target.ageGroups,
+          professions: idea.target.professions,
+          lifeStages: idea.target.lifeStages,
+          interests: idea.target.interests,
+          problems: idea.target.problems,
+          cities: idea.target.cities,
+        }
+      : {
+          ageGroups: [],
+          professions: [],
+          lifeStages: [],
+          interests: [],
+          problems: [],
+          cities: [],
+        },
+    media: idea.media.map((m) => ({
+      id: m.id,
+      type: m.type,
+      url: m.url,
+      publicId: m.publicId,
+      order: m.order,
+    })),
+    customQuestions: idea.customQuestions.map((q) => ({
+      id: q.id,
+      order: q.order,
+      text: q.text,
+      type: q.type,
+      options: q.options,
+    })),
+    counts: {
+      reactions: idea._count.reactions,
+      reviews: idea._count.reviews,
+      comments: idea._count.comments,
+    },
+  };
+}
+
+function formatIdeaSummary(
+  idea: Prisma.IdeaGetPayload<{
+    include: {
+      founder: {
+        select: {
+          id: true;
+          username: true;
+          name: true;
+          avatarUrl: true;
+          linkedinVerified: true;
+        };
+      };
+      media: {
+        where: { type: 'IMAGE' };
+        orderBy: { order: 'asc' };
+        take: 1;
+        select: { url: true };
+      };
+      _count: {
+        select: { reactions: true; reviews: true; comments: true };
+      };
+    };
+  }>,
+): IdeaSummary {
+  return {
+    id: idea.id,
+    title: idea.title,
+    pitch: idea.pitch,
+    category: idea.category,
+    stage: idea.stage,
+    track: idea.track,
+    durationDays: idea.durationDays,
+    visibility: idea.visibility,
+    status: idea.status,
+    startsAt: idea.startsAt?.toISOString() ?? null,
+    endsAt: idea.endsAt?.toISOString() ?? null,
+    createdAt: idea.createdAt.toISOString(),
+    founder: idea.founder,
+    coverImageUrl: idea.media[0]?.url ?? null,
+    counts: {
+      reactions: idea._count.reactions,
+      reviews: idea._count.reviews,
+      comments: idea._count.comments,
+    },
+  };
+}
+
+export async function createIdea(founderId: string, input: IdeaUpsertInput) {
+  const idea = await prisma.idea.create({
+    data: {
+      founderId,
+      title: input.title,
+      pitch: input.pitch,
+      problem: input.problem,
+      howItWorks: input.howItWorks,
+      category: input.category,
+      stage: input.stage,
+      track: input.track,
+      durationDays: input.durationDays,
+      prototypeType: input.prototypeType ?? null,
+      prototypeUrl: input.prototypeUrl || null,
+      visibility: input.visibility,
+      status: 'DRAFT',
+      showToInvestors: input.showToInvestors,
+      payMode: input.payMode,
+      currentVersion: 1,
+      target: {
+        create: {
+          ageGroups: input.target.ageGroups,
+          professions: input.target.professions,
+          lifeStages: input.target.lifeStages,
+          interests: input.target.interests,
+          problems: input.target.problems,
+          cities: input.target.cities,
+        },
+      },
+      media: {
+        create: input.media.map((m, idx) => ({
+          type: m.type,
+          url: m.url,
+          publicId: m.publicId,
+          order: idx,
+        })),
+      },
+      customQuestions: {
+        create: input.customQuestions.map((q, idx) => ({
+          order: idx,
+          text: q.text,
+          type: q.type,
+          options: q.type === 'CHOICE' ? q.options : [],
+        })),
+      },
+      versions: {
+        create: {
+          number: 1,
+          snapshot: buildSnapshot(input),
+        },
+      },
+    },
+    include: IDEA_DETAIL_INCLUDE,
+  });
+
+  return formatIdeaDetail(idea);
+}
+
+export async function updateIdea(ideaId: string, founderId: string, input: IdeaUpsertInput) {
+  const existing = await prisma.idea.findUnique({
+    where: { id: ideaId },
+    select: { id: true, founderId: true, status: true, currentVersion: true },
+  });
+
+  if (!existing) {
+    throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
+  }
+  if (existing.founderId !== founderId) {
+    throw new AppError(403, 'FORBIDDEN', 'Only the founder can edit this idea');
+  }
+  if (existing.status !== 'DRAFT') {
+    throw new AppError(
+      400,
+      'IDEA_NOT_DRAFT',
+      'Only draft ideas can be edited directly. Create a new round to update a live idea.',
+    );
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    await tx.ideaMedia.deleteMany({ where: { ideaId } });
+    await tx.customQuestion.deleteMany({ where: { ideaId } });
+
+    return tx.idea.update({
+      where: { id: ideaId },
+      data: {
+        title: input.title,
+        pitch: input.pitch,
+        problem: input.problem,
+        howItWorks: input.howItWorks,
+        category: input.category,
+        stage: input.stage,
+        track: input.track,
+        durationDays: input.durationDays,
+        prototypeType: input.prototypeType ?? null,
+        prototypeUrl: input.prototypeUrl || null,
+        visibility: input.visibility,
+        showToInvestors: input.showToInvestors,
+        payMode: input.payMode,
+        target: {
+          upsert: {
+            create: {
+              ageGroups: input.target.ageGroups,
+              professions: input.target.professions,
+              lifeStages: input.target.lifeStages,
+              interests: input.target.interests,
+              problems: input.target.problems,
+              cities: input.target.cities,
+            },
+            update: {
+              ageGroups: input.target.ageGroups,
+              professions: input.target.professions,
+              lifeStages: input.target.lifeStages,
+              interests: input.target.interests,
+              problems: input.target.problems,
+              cities: input.target.cities,
+            },
+          },
+        },
+        media: {
+          create: input.media.map((m, idx) => ({
+            type: m.type,
+            url: m.url,
+            publicId: m.publicId,
+            order: idx,
+          })),
+        },
+        customQuestions: {
+          create: input.customQuestions.map((q, idx) => ({
+            order: idx,
+            text: q.text,
+            type: q.type,
+            options: q.type === 'CHOICE' ? q.options : [],
+          })),
+        },
+        versions: {
+          upsert: {
+            where: {
+              ideaId_number: { ideaId, number: existing.currentVersion },
+            },
+            create: {
+              number: existing.currentVersion,
+              snapshot: buildSnapshot(input),
+            },
+            update: {
+              snapshot: buildSnapshot(input),
+            },
+          },
+        },
+      },
+      include: IDEA_DETAIL_INCLUDE,
+    });
+  });
+
+  return formatIdeaDetail(updated);
+}
+
+export async function publishIdea(ideaId: string, founderId: string) {
+  const existing = await prisma.idea.findUnique({
+    where: { id: ideaId },
+    select: { id: true, founderId: true, status: true, durationDays: true },
+  });
+
+  if (!existing) {
+    throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
+  }
+  if (existing.founderId !== founderId) {
+    throw new AppError(403, 'FORBIDDEN', 'Only the founder can publish this idea');
+  }
+  if (existing.status !== 'DRAFT') {
+    throw new AppError(400, 'ALREADY_PUBLISHED', 'This idea is already published or closed');
+  }
+
+  const now = new Date();
+  const endsAt = new Date(now.getTime() + existing.durationDays * 24 * 60 * 60 * 1000);
+
+  const published = await prisma.idea.update({
+    where: { id: ideaId },
+    data: {
+      status: 'LIVE',
+      startsAt: now,
+      endsAt,
+    },
+    include: IDEA_DETAIL_INCLUDE,
+  });
+
+  return formatIdeaDetail(published);
+}
+
+export async function closeIdea(ideaId: string, founderId: string) {
+  const existing = await prisma.idea.findUnique({
+    where: { id: ideaId },
+    select: { id: true, founderId: true, status: true },
+  });
+
+  if (!existing) {
+    throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
+  }
+  if (existing.founderId !== founderId) {
+    throw new AppError(403, 'FORBIDDEN', 'Only the founder can close this idea');
+  }
+  if (existing.status !== 'LIVE') {
+    throw new AppError(400, 'NOT_LIVE', 'Only live ideas can be closed');
+  }
+
+  const closed = await prisma.idea.update({
+    where: { id: ideaId },
+    data: {
+      status: 'CLOSED',
+      endsAt: new Date(),
+    },
+    include: IDEA_DETAIL_INCLUDE,
+  });
+
+  return formatIdeaDetail(closed);
+}
+
+export async function listMyIdeas(founderId: string): Promise<IdeaSummary[]> {
+  const ideas = await prisma.idea.findMany({
+    where: { founderId },
+    orderBy: { updatedAt: 'desc' },
+    include: {
+      founder: {
+        select: {
+          id: true,
+          username: true,
+          name: true,
+          avatarUrl: true,
+          linkedinVerified: true,
+        },
+      },
+      media: {
+        where: { type: 'IMAGE' },
+        orderBy: { order: 'asc' },
+        take: 1,
+        select: { url: true },
+      },
+      _count: {
+        select: { reactions: true, reviews: true, comments: true },
+      },
+    },
+  });
+
+  return ideas.map(formatIdeaSummary);
+}
+
+export async function exploreIdeas(query: ExploreIdeasQuery) {
+  const where: Prisma.IdeaWhereInput = {
+    visibility: 'PUBLIC',
+    status: { in: ['LIVE', 'CLOSED'] },
+    ...(query.category ? { category: query.category } : {}),
+    ...(query.stage ? { stage: query.stage } : {}),
+    ...(query.track ? { track: query.track } : {}),
+  };
+
+  let orderBy: Prisma.IdeaOrderByWithRelationInput[];
+  if (query.sort === 'most_needed') {
+    orderBy = [{ reviews: { _count: 'asc' } }, { createdAt: 'desc' }];
+  } else if (query.sort === 'trending') {
+    orderBy = [
+      { reviews: { _count: 'desc' } },
+      { reactions: { _count: 'desc' } },
+      { createdAt: 'desc' },
+    ];
+  } else {
+    orderBy = [{ startsAt: 'desc' }, { createdAt: 'desc' }];
+  }
+
+  const rows = await prisma.idea.findMany({
+    where,
+    orderBy,
+    take: query.limit + 1,
+    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    include: {
+      founder: {
+        select: {
+          id: true,
+          username: true,
+          name: true,
+          avatarUrl: true,
+          linkedinVerified: true,
+        },
+      },
+      media: {
+        where: { type: 'IMAGE' },
+        orderBy: { order: 'asc' },
+        take: 1,
+        select: { url: true },
+      },
+      _count: {
+        select: { reactions: true, reviews: true, comments: true },
+      },
+    },
+  });
+
+  const hasMore = rows.length > query.limit;
+  const pageItems = hasMore ? rows.slice(0, query.limit) : rows;
+  const nextCursor = hasMore ? (pageItems[pageItems.length - 1]?.id ?? null) : null;
+
+  return {
+    items: pageItems.map(formatIdeaSummary),
+    nextCursor,
+  };
+}
+
+export async function getIdeaDetail(ideaId: string, viewer?: AuthUser) {
+  const idea = await prisma.idea.findUnique({
+    where: { id: ideaId },
+    include: IDEA_DETAIL_INCLUDE,
+  });
+
+  if (!idea) {
+    throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
+  }
+
+  const isFounder = viewer?.id === idea.founderId;
+  const isAdmin = Boolean(viewer?.isAdmin);
+
+  if ((idea.status === 'DRAFT' || idea.status === 'HIDDEN') && !isFounder && !isAdmin) {
+    throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
+  }
+
+  if (idea.visibility === 'PRIVATE' && !isFounder && !isAdmin) {
+    throw new AppError(
+      403,
+      'PRIVATE_IDEA',
+      'This idea is private and only visible to matched testers',
+    );
+  }
+
+  return formatIdeaDetail(idea);
+}

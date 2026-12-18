@@ -6,16 +6,20 @@ import {
   Compass,
   FlaskConical,
   MailWarning,
+  Plus,
   RefreshCw,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { MobileNav } from '@/components/layout/MobileNav';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { resendVerificationEmail } from '@/features/auth/api';
 import { useAuth } from '@/features/auth/useAuth';
+import { fetchMyIdeas } from '@/features/ideas/api';
+import { IdeaCard } from '@/features/ideas/IdeaCard';
 import { useAppMode } from '@/features/users/useMode';
 import { fetchHealth } from '@/lib/api';
 
@@ -29,6 +33,12 @@ export function HomePage() {
     queryFn: fetchHealth,
   });
 
+  const { data: myIdeasData } = useQuery({
+    queryKey: ['ideas', 'mine'],
+    queryFn: fetchMyIdeas,
+    enabled: Boolean(user && user.onboardingCompleted),
+  });
+
   const handleResend = async () => {
     setResendState('sending');
     try {
@@ -40,12 +50,13 @@ export function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="min-h-screen bg-canvas pb-20 text-ink md:pb-12">
       <SiteHeader />
 
       <main className="mx-auto max-w-content px-4 py-12 sm:px-6 sm:py-16">
         <section className="max-w-2xl space-y-5">
           <Badge>Honest startup validation for India</Badge>
+          <p className="text-sm font-medium text-accent">Where ideas get tested before they fly.</p>
           <h1 className="font-serif text-4xl leading-tight tracking-tight sm:text-5xl">
             Know if your startup will work before you build it.
           </h1>
@@ -53,7 +64,7 @@ export function HomePage() {
             Post a startup idea or prototype, match with real target users, and collect structured
             feedback alongside sourced market research.
           </p>
-          {!authLoading && !user && (
+          {!authLoading && !user ? (
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 to="/signup"
@@ -62,17 +73,34 @@ export function HomePage() {
                 Get started free
               </Link>
               <Link
-                to="/login"
+                to="/explore"
                 className="inline-flex h-11 items-center justify-center rounded-lg border border-border bg-surface px-6 text-sm font-medium text-ink hover:bg-canvas"
               >
-                Log in
+                Explore ideas
               </Link>
             </div>
+          ) : (
+            user && (
+              <div className="flex flex-wrap gap-3 pt-1">
+                <Link
+                  to="/ideas/new"
+                  className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-5 text-sm font-medium text-accent-foreground hover:bg-accent/90"
+                >
+                  <Plus className="h-4 w-4" /> Post an idea
+                </Link>
+                <Link
+                  to="/explore"
+                  className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-surface px-5 text-sm font-medium text-ink hover:bg-canvas"
+                >
+                  <Compass className="h-4 w-4" /> Explore ideas
+                </Link>
+              </div>
+            )
           )}
         </section>
 
         {user && (
-          <section className="mt-8">
+          <section className="mt-8 space-y-6">
             <Card>
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -134,6 +162,17 @@ export function HomePage() {
                 )}
               </CardContent>
             </Card>
+
+            {myIdeasData && myIdeasData.items.length > 0 && (
+              <div className="space-y-3">
+                <h2 className="font-serif text-2xl tracking-tight">Your Ideas &amp; Drafts</h2>
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {myIdeasData.items.map((idea) => (
+                    <IdeaCard key={idea.id} idea={idea} />
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         )}
 
@@ -217,6 +256,7 @@ export function HomePage() {
           </Card>
         </section>
       </main>
+      <MobileNav />
     </div>
   );
 }

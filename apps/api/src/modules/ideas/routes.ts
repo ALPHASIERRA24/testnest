@@ -1,0 +1,44 @@
+import { Router } from 'express';
+import { ideaUpsertSchema } from '@testnest/shared';
+import { optionalAuth, requireAuth, requireVerifiedEmail } from '../../middleware/auth.js';
+import { writeRateLimiter } from '../../middleware/rateLimit.js';
+import { validateBody } from '../../middleware/validate.js';
+import {
+  closeIdeaController,
+  createIdeaController,
+  exploreIdeasController,
+  getIdeaDetailController,
+  listMyIdeasController,
+  publishIdeaController,
+  updateIdeaController,
+} from './controller.js';
+
+export const ideasRouter = Router();
+
+ideasRouter.get('/', optionalAuth, exploreIdeasController);
+ideasRouter.get('/mine', requireAuth, listMyIdeasController);
+ideasRouter.get('/:id', optionalAuth, getIdeaDetailController);
+
+ideasRouter.post(
+  '/',
+  requireAuth,
+  requireVerifiedEmail,
+  writeRateLimiter,
+  validateBody(ideaUpsertSchema),
+  createIdeaController,
+);
+ideasRouter.put(
+  '/:id',
+  requireAuth,
+  writeRateLimiter,
+  validateBody(ideaUpsertSchema),
+  updateIdeaController,
+);
+ideasRouter.post(
+  '/:id/publish',
+  requireAuth,
+  requireVerifiedEmail,
+  writeRateLimiter,
+  publishIdeaController,
+);
+ideasRouter.post('/:id/close', requireAuth, writeRateLimiter, closeIdeaController);

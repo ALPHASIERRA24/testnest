@@ -1,64 +1,197 @@
-import { BadgeCheck, LogOut, Settings, User as UserIcon } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { SECTOR_LABELS } from '@testnest/shared';
+import {
+  BadgeCheck,
+  Compass,
+  LogOut,
+  Plus,
+  Search,
+  Settings,
+  User as UserIcon,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { useAuth } from '@/features/auth/useAuth';
+import { searchPlatform, type SearchResponse } from '@/features/ideas/api';
 import { useAppMode } from '@/features/users/useMode';
 
 export function SiteHeader() {
+  const navigate = useNavigate();
   const { user, logout, isLoggingOut } = useAuth();
   const { mode, setMode, canSwitch } = useAppMode();
 
-  return (
-    <header className="border-b border-border bg-surface/85 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-content items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-        <Link
-          to="/"
-          className="flex items-center gap-3 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          <span className="font-serif text-2xl tracking-tight text-ink">TestNest</span>
-          <span className="hidden text-sm text-muted md:inline">
-            Where ideas get tested before they fly.
-          </span>
-        </Link>
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<SearchResponse | null>(null);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const searchWrapRef = useRef<HTMLDivElement | null>(null);
 
-        <nav className="flex items-center gap-2 sm:gap-3" aria-label="Account navigation">
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setResults(null);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      searchPlatform(trimmed, 'all')
+        .then((res) => {
+          setResults(res);
+          setDropdownOpen(true);
+        })
+        .catch(() => {
+          setResults(null);
+        });
+    }, 250);
+
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchWrapRef.current && !searchWrapRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    setDropdownOpen(false);
+    navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+  };
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur-sm">
+      <div className="mx-auto flex max-w-content items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="flex items-center gap-4">
+          <Link
+            to="/"
+            className="flex items-center gap-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <span className="font-serif text-2xl tracking-tight text-ink">TestNest</span>
+          </Link>
+
+          <Link
+            to="/explore"
+            className="hidden items-center gap-1.5 text-sm font-medium text-muted hover:text-ink sm:inline-flex"
+          >
+            <Compass className="h-4 w-4" />
+            Explore
+          </Link>
+        </div>
+
+        <div ref={searchWrapRef} className="relative hidden flex-1 max-w-xs md:block">
+          <form onSubmit={handleSearchSubmit}>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onFocus={() => {
+                if (results) setDropdownOpen(true);
+              }}
+              placeholder="Search ideas or people..."
+              aria-label="Search ideas and people"
+              className="h-9 pl-9 text-sm"
+            />
+          </form>
+
+          {dropdownOpen && results && (
+            <div className="absolute left-0 right-0 top-11 z-40 rounded-card border border-border bg-surface p-2 shadow-lg">
+              {results.ideas.length === 0 && results.people.length === 0 ? (
+                <p className="px-2 py-3 text-xs text-muted">No matching ideas or people.</p>
+              ) : (
+                <div className="space-y-2 text-xs">
+                  {results.ideas.slice(0, 4).map((idea) => (
+                    <Link
+                      key={idea.id}
+                      to={`/ideas/${idea.id}`}
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 hover:bg-canvas"
+                    >
+                      <span className="truncate font-medium text-ink">{idea.title}</span>
+                      <Badge variant="outline">{SECTOR_LABELS[idea.category]}</Badge>
+                    </Link>
+                  ))}
+                  {results.people.slice(0, 3).map((person) => (
+                    <Link
+                      key={person.id}
+                      to={`/u/${person.username}`}
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 hover:bg-canvas"
+                    >
+                      <span className="truncate text-ink">
+                        {person.name ?? `@${person.username}`}{' '}
+                        <span className="text-muted">@{person.username}</span>
+                      </span>
+                      <span className="text-muted">Person</span>
+                    </Link>
+                  ))}
+                  <Link
+                    to={`/search?q=${encodeURIComponent(query.trim())}`}
+                    onClick={() => setDropdownOpen(false)}
+                    className="block border-t border-border px-2.5 pt-2 pb-1 text-center font-medium text-accent hover:underline"
+                  >
+                    See all results →
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        <nav className="flex items-center gap-2 sm:gap-2.5" aria-label="Account navigation">
           {user ? (
             <>
               {user.onboardingCompleted && (
-                <div
-                  className="hidden items-center rounded-lg border border-border bg-canvas p-0.5 sm:inline-flex"
-                  role="group"
-                  aria-label="Workspace mode"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setMode('FOUNDER')}
-                    disabled={!canSwitch && mode !== 'FOUNDER'}
-                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                      mode === 'FOUNDER'
-                        ? 'bg-surface text-ink shadow-sm'
-                        : 'text-muted hover:text-ink disabled:opacity-40'
-                    }`}
+                <>
+                  <Link
+                    to="/ideas/new"
+                    className="hidden h-9 items-center gap-1 rounded-lg bg-accent px-3 text-sm font-medium text-accent-foreground hover:bg-accent/90 sm:inline-flex"
                   >
-                    Founder
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMode('TESTER')}
-                    disabled={!canSwitch && mode !== 'TESTER'}
-                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                      mode === 'TESTER'
-                        ? 'bg-surface text-ink shadow-sm'
-                        : 'text-muted hover:text-ink disabled:opacity-40'
-                    }`}
+                    <Plus className="h-4 w-4" />
+                    Post idea
+                  </Link>
+
+                  <div
+                    className="hidden items-center rounded-lg border border-border bg-canvas p-0.5 lg:inline-flex"
+                    role="group"
+                    aria-label="Workspace mode"
                   >
-                    Tester
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => setMode('FOUNDER')}
+                      disabled={!canSwitch && mode !== 'FOUNDER'}
+                      className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                        mode === 'FOUNDER'
+                          ? 'bg-surface text-ink shadow-sm'
+                          : 'text-muted hover:text-ink disabled:opacity-40'
+                      }`}
+                    >
+                      Founder
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMode('TESTER')}
+                      disabled={!canSwitch && mode !== 'TESTER'}
+                      className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                        mode === 'TESTER'
+                          ? 'bg-surface text-ink shadow-sm'
+                          : 'text-muted hover:text-ink disabled:opacity-40'
+                      }`}
+                    >
+                      Tester
+                    </button>
+                  </div>
+                </>
               )}
 
-              <div className="hidden items-center gap-2 text-sm lg:flex">
+              <div className="hidden items-center gap-1.5 text-sm xl:flex">
                 {user.username ? (
                   <Link
                     to={`/u/${user.username}`}
@@ -75,7 +208,6 @@ export function SiteHeader() {
                     Verified
                   </Badge>
                 )}
-                {!user.emailVerified && <Badge variant="warning">Unverified email</Badge>}
               </div>
 
               {user.onboardingCompleted && (
@@ -85,7 +217,6 @@ export function SiteHeader() {
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-sm font-medium text-ink hover:bg-canvas"
                 >
                   <Settings className="h-4 w-4" />
-                  <span className="hidden sm:inline">Settings</span>
                 </Link>
               )}
 

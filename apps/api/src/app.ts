@@ -9,6 +9,9 @@ import { logger } from './lib/logger.js';
 import { prisma } from './lib/prisma.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { authRouter } from './modules/auth/routes.js';
+import { ideasRouter } from './modules/ideas/routes.js';
+import { searchRouter } from './modules/search/routes.js';
+import { uploadsRouter } from './modules/uploads/routes.js';
 import { meRouter, usersRouter } from './modules/users/routes.js';
 
 export function createApp() {
@@ -53,6 +56,9 @@ export function createApp() {
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/users', usersRouter);
   app.use('/api/v1/me', meRouter);
+  app.use('/api/v1/uploads', uploadsRouter);
+  app.use('/api/v1/ideas', ideasRouter);
+  app.use('/api/v1/search', searchRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

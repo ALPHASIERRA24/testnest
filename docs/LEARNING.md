@@ -18,7 +18,7 @@ When someone uses TestNest:
 | **M1**    | Full Prisma schema (36 tables), first migration, `tsvector` GIN indexes, seed skeleton   | [M1 — Data Model, Migrations & Seed](./milestones/M1-data-model.md)               |
 | **M2**    | Email + OAuth auth, JWT httpOnly cookies + refresh rotation, rate limits                 | [M2 — Authentication, OAuth & Cookies](./milestones/M2-auth.md)                   |
 | **M3**    | Mandatory 3-step onboarding, profile settings, public profile, username check            | [M3 — Onboarding, Profiles & Mode Switch](./milestones/M3-onboarding-profiles.md) |
-| **M4**    | Idea posting, tracks, prototype links, Cloudinary uploads, Explore & full-text search    | _Coming after M4 completes_                                                       |
+| **M4**    | Idea posting, tracks, prototype links, Cloudinary uploads, Explore & full-text search    | [M4 — Ideas, Cloudinary Media & Search](./milestones/M4-ideas-search.md)          |
 | **M5**    | `scoreMatch` engine, `IdeaMatch` feed, private idea terms & viewer log                   | _Coming after M5 completes_                                                       |
 | **M6**    | Quick reactions, structured reviews, anti-spam rules, comments & mentions                | _Coming after M6 completes_                                                       |
 | **M7**    | Founder dashboard, human report charts, segment privacy, shareable link                  | _Coming after M7 completes_                                                       |

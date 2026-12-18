@@ -1,12 +1,16 @@
 import { Route, Routes } from 'react-router-dom';
 import { AppProviders } from '@/app/providers';
 import { OnboardingGuard, RequireOnboardedIfSignedIn } from '@/app/RouteGuards';
+import { ExplorePage } from '@/pages/ExplorePage';
 import { HomePage } from '@/pages/HomePage';
+import { IdeaDetailPage } from '@/pages/IdeaDetailPage';
+import { IdeaEditorPage } from '@/pages/IdeaEditorPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { OnboardingPage } from '@/pages/OnboardingPage';
 import { PrivacyPage } from '@/pages/PrivacyPage';
 import { PublicProfilePage } from '@/pages/PublicProfilePage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
+import { SearchPage } from '@/pages/SearchPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { SignupPage } from '@/pages/SignupPage';
 import { TermsPage } from '@/pages/TermsPage';
@@ -35,6 +39,46 @@ export function AppRoutes() {
           <OnboardingGuard>
             <OnboardingPage />
           </OnboardingGuard>
+        }
+      />
+      <Route
+        path="/explore"
+        element={
+          <RequireOnboardedIfSignedIn>
+            <ExplorePage />
+          </RequireOnboardedIfSignedIn>
+        }
+      />
+      <Route
+        path="/search"
+        element={
+          <RequireOnboardedIfSignedIn>
+            <SearchPage />
+          </RequireOnboardedIfSignedIn>
+        }
+      />
+      <Route
+        path="/ideas/new"
+        element={
+          <RequireOnboardedIfSignedIn requireLogin>
+            <IdeaEditorPage />
+          </RequireOnboardedIfSignedIn>
+        }
+      />
+      <Route
+        path="/ideas/:id/edit"
+        element={
+          <RequireOnboardedIfSignedIn requireLogin>
+            <IdeaEditorPage />
+          </RequireOnboardedIfSignedIn>
+        }
+      />
+      <Route
+        path="/ideas/:id"
+        element={
+          <RequireOnboardedIfSignedIn>
+            <IdeaDetailPage />
+          </RequireOnboardedIfSignedIn>
         }
       />
       <Route
