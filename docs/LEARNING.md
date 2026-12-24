@@ -2,6 +2,8 @@
 
 This repository includes a **dedicated, source-backed learning guide for each milestone** under `docs/milestones/`, written from scratch so you can understand _what_ was built, _why_ it had to be built that way, and _how_ each file works.
 
+> **Master Visual Slide Deck (M0–M5):** Want everything built so far in one PPT-style visual presentation (all diagrams, classes, functions, schemas, and _"why X is used in Y"_)? Read [ARCHITECTURE-SLIDES-M0-M5.md](./ARCHITECTURE-SLIDES-M0-M5.md).
+
 ## Big Picture: How Milestones M0–M14 Fit Together
 
 When someone uses TestNest:
