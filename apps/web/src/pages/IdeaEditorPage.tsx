@@ -62,11 +62,12 @@ export function IdeaEditorPage() {
   const isEdit = Boolean(id);
   const navigate = useNavigate();
 
-  const { data: existingIdea } = useQuery({
+  const { data: existingIdeaRes } = useQuery({
     queryKey: ['ideas', 'detail', id],
     queryFn: () => fetchIdeaDetail(id!),
     enabled: isEdit,
   });
+  const existingIdea = existingIdeaRes && !existingIdeaRes.locked ? existingIdeaRes.idea : null;
 
   const { data: uploadStatus } = useQuery({
     queryKey: ['uploads', 'status'],

@@ -9,6 +9,7 @@ import { logger } from './lib/logger.js';
 import { prisma } from './lib/prisma.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { authRouter } from './modules/auth/routes.js';
+import { feedRouter } from './modules/feed/routes.js';
 import { ideasRouter } from './modules/ideas/routes.js';
 import { searchRouter } from './modules/search/routes.js';
 import { uploadsRouter } from './modules/uploads/routes.js';
@@ -58,6 +59,7 @@ export function createApp() {
   app.use('/api/v1/me', meRouter);
   app.use('/api/v1/uploads', uploadsRouter);
   app.use('/api/v1/ideas', ideasRouter);
+  app.use('/api/v1/feed', feedRouter);
   app.use('/api/v1/search', searchRouter);
 
   app.use(notFoundHandler);

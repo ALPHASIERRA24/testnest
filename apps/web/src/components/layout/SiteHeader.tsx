@@ -6,6 +6,7 @@ import {
   Plus,
   Search,
   Settings,
+  Sparkles,
   User as UserIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -84,6 +85,16 @@ export function SiteHeader() {
             <Compass className="h-4 w-4" />
             Explore
           </Link>
+
+          {user?.onboardingCompleted && (
+            <Link
+              to="/feed"
+              className="hidden items-center gap-1.5 text-sm font-medium text-muted hover:text-ink sm:inline-flex"
+            >
+              <Sparkles className="h-4 w-4" />
+              Feed
+            </Link>
+          )}
         </div>
 
         <div ref={searchWrapRef} className="relative hidden flex-1 max-w-xs md:block">

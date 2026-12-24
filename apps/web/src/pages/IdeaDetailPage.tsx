@@ -8,7 +8,16 @@ import {
   PROTOTYPE_BUTTON_LABELS,
   SECTOR_LABELS,
 } from '@testnest/shared';
-import { BadgeCheck, Calendar, ExternalLink, Lock, Pencil, Users } from 'lucide-react';
+import {
+  BadgeCheck,
+  Calendar,
+  Eye,
+  ExternalLink,
+  Lock,
+  Pencil,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { MobileNav } from '@/components/layout/MobileNav';
@@ -17,7 +26,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/features/auth/useAuth';
-import { closeIdea, fetchIdeaDetail, publishIdea } from '@/features/ideas/api';
+import {
+  acceptConfidentialityTerms,
+  closeIdea,
+  fetchIdeaDetail,
+  fetchIdeaViewers,
+  publishIdea,
+} from '@/features/ideas/api';
 import { ApiClientError } from '@/lib/api';
 
 export function IdeaDetailPage() {
@@ -25,19 +40,27 @@ export function IdeaDetailPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [actionError, setActionError] = useState<string | null>(null);
-  const [busyAction, setBusyAction] = useState<'publish' | 'close' | null>(null);
+  const [busyAction, setBusyAction] = useState<'publish' | 'close' | 'accept' | null>(null);
 
   const {
-    data: idea,
+    data: detailRes,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['ideas', 'detail', id],
     queryFn: () => fetchIdeaDetail(id),
     enabled: Boolean(id),
   });
 
+  const idea = detailRes && !detailRes.locked ? detailRes.idea : null;
   const isFounder = Boolean(user && idea && user.id === idea.founderId);
+
+  const { data: viewersData } = useQuery({
+    queryKey: ['ideas', 'viewers', id],
+    queryFn: () => fetchIdeaViewers(id),
+    enabled: Boolean(isFounder && idea && idea.status !== 'DRAFT'),
+  });
 
   const handlePublish = async () => {
     if (!idea) return;
@@ -45,7 +68,11 @@ export function IdeaDetailPage() {
     setBusyAction('publish');
     try {
       const updated = await publishIdea(idea.id);
-      queryClient.setQueryData(['ideas', 'detail', id], updated);
+      queryClient.setQueryData(['ideas', 'detail', id], {
+        locked: false,
+        matchScore: null,
+        idea: updated,
+      });
     } catch (err) {
       setActionError(err instanceof ApiClientError ? err.message : 'Unable to publish idea.');
     } finally {
@@ -59,9 +86,28 @@ export function IdeaDetailPage() {
     setBusyAction('close');
     try {
       const updated = await closeIdea(idea.id);
-      queryClient.setQueryData(['ideas', 'detail', id], updated);
+      queryClient.setQueryData(['ideas', 'detail', id], {
+        locked: false,
+        matchScore: null,
+        idea: updated,
+      });
     } catch (err) {
       setActionError(err instanceof ApiClientError ? err.message : 'Unable to close idea.');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleAcceptTerms = async () => {
+    setActionError(null);
+    setBusyAction('accept');
+    try {
+      await acceptConfidentialityTerms(id);
+      await refetch();
+    } catch (err) {
+      setActionError(
+        err instanceof ApiClientError ? err.message : 'Unable to accept confidentiality terms.',
+      );
     } finally {
       setBusyAction(null);
     }
@@ -90,12 +136,63 @@ export function IdeaDetailPage() {
             <CardContent className="space-y-3 text-sm text-muted">
               <p>
                 {isPrivateError
-                  ? 'This startup idea is private and only visible to matched testers who accept confidentiality terms.'
+                  ? 'This startup idea is private and only visible to matched testers.'
                   : 'This idea may be a draft or no longer public.'}
               </p>
               <Link to="/explore" className="font-medium text-accent hover:underline">
                 Back to Explore
               </Link>
+            </CardContent>
+          </Card>
+        )}
+
+        {detailRes && detailRes.locked && (
+          <Card>
+            <CardHeader className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="warning" className="gap-1">
+                  <Lock className="h-3 w-3" /> Private Idea
+                </Badge>
+                {detailRes.matchScore !== null && (
+                  <Badge variant="success">{detailRes.matchScore}% match</Badge>
+                )}
+                <Badge>{SECTOR_LABELS[detailRes.preview.category]}</Badge>
+                <Badge variant="outline">{IDEA_STAGE_LABELS[detailRes.preview.stage]}</Badge>
+              </div>
+              <h1 className="font-serif text-3xl tracking-tight">{detailRes.preview.title}</h1>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              {actionError && (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                >
+                  {actionError}
+                </div>
+              )}
+
+              <div className="rounded-lg border border-border bg-canvas/70 p-4 text-sm space-y-2">
+                <p className="flex items-center gap-2 font-semibold text-ink">
+                  <ShieldCheck className="h-4 w-4 text-accent" />
+                  Confidentiality Agreement
+                </p>
+                <p className="text-muted">
+                  You were matched to this private idea. Before viewing the pitch, details, and
+                  media, confirm that you will not copy, redistribute, or publicly share this idea.
+                  The founder will see that you viewed it.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <Button onClick={() => void handleAcceptTerms()} disabled={busyAction !== null}>
+                  {busyAction === 'accept'
+                    ? 'Unlocking...'
+                    : 'I won’t copy or share this idea — View details'}
+                </Button>
+                <Link to="/feed" className="text-sm text-muted hover:text-ink">
+                  Back to feed
+                </Link>
+              </div>
             </CardContent>
           </Card>
         )}
@@ -116,6 +213,9 @@ export function IdeaDetailPage() {
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center gap-2">
+                      {detailRes?.matchScore !== null && detailRes?.matchScore !== undefined && (
+                        <Badge variant="success">{detailRes.matchScore}% match</Badge>
+                      )}
                       <Badge>{SECTOR_LABELS[idea.category]}</Badge>
                       <Badge variant="outline">{IDEA_STAGE_LABELS[idea.stage]}</Badge>
                       <Badge variant={idea.track === 'PROTOTYPE' ? 'success' : 'outline'}>
@@ -341,6 +441,52 @@ export function IdeaDetailPage() {
                       )}
                     </div>
                   ))}
+                </CardContent>
+              </Card>
+            )}
+
+            {isFounder && viewersData && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Eye className="h-5 w-5 text-accent" />
+                    Who Viewed This Idea ({viewersData.viewers.length})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {viewersData.viewers.length === 0 ? (
+                    <p className="text-sm text-muted">No testers have viewed this idea yet.</p>
+                  ) : (
+                    <ul className="divide-y divide-border text-sm">
+                      {viewersData.viewers.map((v) => (
+                        <li
+                          key={v.user.id}
+                          className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+                        >
+                          <div className="flex items-center gap-2">
+                            {v.user.username ? (
+                              <Link
+                                to={`/u/${v.user.username}`}
+                                className="font-medium text-ink hover:text-accent"
+                              >
+                                {v.user.name ?? `@${v.user.username}`}
+                              </Link>
+                            ) : (
+                              <span className="font-medium">{v.user.name ?? 'Tester'}</span>
+                            )}
+                            {v.user.linkedinVerified && (
+                              <BadgeCheck className="h-4 w-4 text-accent" />
+                            )}
+                            <Badge variant="outline">{v.user.reputationTier}</Badge>
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-muted">
+                            {v.acceptedTermsAt && <Badge variant="success">Accepted terms</Badge>}
+                            <span>{new Date(v.viewedAt).toLocaleString()}</span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </CardContent>
               </Card>
             )}

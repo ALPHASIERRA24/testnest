@@ -1,10 +1,10 @@
 import { IDEA_STAGE_LABELS, SECTOR_LABELS, type IdeaSummary } from '@testnest/shared';
-import { BadgeCheck, Clock, MessageSquare, Sparkles } from 'lucide-react';
+import { BadgeCheck, Clock, Lock, MessageSquare, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 
-export function IdeaCard({ idea }: { idea: IdeaSummary }) {
+export function IdeaCard({ idea, matchScore }: { idea: IdeaSummary; matchScore?: number }) {
   return (
     <Link to={`/ideas/${idea.id}`} className="block group">
       <Card className="h-full overflow-hidden transition-colors group-hover:border-accent/50">
@@ -20,11 +20,17 @@ export function IdeaCard({ idea }: { idea: IdeaSummary }) {
         <CardContent className="flex h-full flex-col justify-between gap-4 pt-5">
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
+              {matchScore !== undefined && <Badge variant="success">{matchScore}% match</Badge>}
               <Badge variant="default">{SECTOR_LABELS[idea.category]}</Badge>
               <Badge variant="outline">{IDEA_STAGE_LABELS[idea.stage]}</Badge>
               <Badge variant={idea.track === 'PROTOTYPE' ? 'success' : 'outline'}>
                 {idea.track === 'PROTOTYPE' ? 'Prototype' : 'Theory'} · {idea.durationDays}d
               </Badge>
+              {idea.visibility === 'PRIVATE' && (
+                <Badge variant="warning" className="gap-1">
+                  <Lock className="h-3 w-3" /> Private
+                </Badge>
+              )}
               {idea.status !== 'LIVE' && <Badge variant="warning">{idea.status}</Badge>}
             </div>
             <h3 className="font-serif text-2xl leading-snug tracking-tight text-ink group-hover:text-accent">

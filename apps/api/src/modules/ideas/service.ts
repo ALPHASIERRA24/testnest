@@ -2,6 +2,8 @@ import { Prisma } from '@prisma/client';
 import type { AuthUser, ExploreIdeasQuery, IdeaSummary, IdeaUpsertInput } from '@testnest/shared';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../middleware/errorHandler.js';
+import { MATCH_THRESHOLD } from '../matching/scoreMatch.js';
+import { computeMatchesForIdea } from '../matching/service.js';
 
 const IDEA_DETAIL_INCLUDE = {
   founder: {
@@ -338,6 +340,8 @@ export async function publishIdea(ideaId: string, founderId: string) {
     include: IDEA_DETAIL_INCLUDE,
   });
 
+  await computeMatchesForIdea(published.id);
+
   return formatIdeaDetail(published);
 }
 
@@ -474,13 +478,166 @@ export async function getIdeaDetail(ideaId: string, viewer?: AuthUser) {
     throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
   }
 
+  let matchScore: number | null = null;
+
   if (idea.visibility === 'PRIVATE' && !isFounder && !isAdmin) {
-    throw new AppError(
-      403,
-      'PRIVATE_IDEA',
-      'This idea is private and only visible to matched testers',
-    );
+    if (!viewer) {
+      throw new AppError(
+        403,
+        'PRIVATE_IDEA',
+        'This idea is private and only visible to matched testers',
+      );
+    }
+
+    const match = await prisma.ideaMatch.findUnique({
+      where: {
+        ideaId_testerId: { ideaId: idea.id, testerId: viewer.id },
+      },
+      select: { score: true },
+    });
+
+    if (!match || match.score < MATCH_THRESHOLD) {
+      throw new AppError(
+        403,
+        'PRIVATE_IDEA',
+        'This idea is private and only visible to matched testers',
+      );
+    }
+
+    matchScore = match.score;
+
+    const acceptance = await prisma.confidentialityAcceptance.findUnique({
+      where: {
+        ideaId_userId: { ideaId: idea.id, userId: viewer.id },
+      },
+      select: { acceptedAt: true },
+    });
+
+    if (!acceptance) {
+      return {
+        locked: true as const,
+        matchScore,
+        preview: {
+          id: idea.id,
+          title: idea.title,
+          category: idea.category,
+          stage: idea.stage,
+          track: idea.track,
+          durationDays: idea.durationDays,
+          visibility: idea.visibility,
+          status: idea.status,
+          founder: idea.founder,
+        },
+      };
+    }
   }
 
-  return formatIdeaDetail(idea);
+  if (viewer && !isFounder && idea.status !== 'DRAFT') {
+    await prisma.ideaView.upsert({
+      where: {
+        ideaId_userId: { ideaId: idea.id, userId: viewer.id },
+      },
+      create: {
+        ideaId: idea.id,
+        userId: viewer.id,
+        viewedAt: new Date(),
+      },
+      update: {
+        viewedAt: new Date(),
+      },
+    });
+  }
+
+  return {
+    locked: false as const,
+    matchScore,
+    idea: formatIdeaDetail(idea),
+  };
+}
+
+export async function acceptConfidentialityTerms(ideaId: string, userId: string) {
+  const idea = await prisma.idea.findUnique({
+    where: { id: ideaId },
+    select: { id: true, founderId: true, visibility: true, status: true },
+  });
+
+  if (!idea || idea.status === 'DRAFT' || idea.status === 'HIDDEN') {
+    throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
+  }
+
+  if (idea.visibility !== 'PRIVATE') {
+    return { accepted: true };
+  }
+
+  if (idea.founderId !== userId) {
+    const match = await prisma.ideaMatch.findUnique({
+      where: { ideaId_testerId: { ideaId, testerId: userId } },
+      select: { score: true },
+    });
+    if (!match || match.score < MATCH_THRESHOLD) {
+      throw new AppError(403, 'PRIVATE_IDEA', 'Only matched testers can access this private idea');
+    }
+  }
+
+  const now = new Date();
+  await prisma.$transaction([
+    prisma.confidentialityAcceptance.upsert({
+      where: { ideaId_userId: { ideaId, userId } },
+      create: { ideaId, userId, acceptedAt: now },
+      update: { acceptedAt: now },
+    }),
+    prisma.ideaView.upsert({
+      where: { ideaId_userId: { ideaId, userId } },
+      create: { ideaId, userId, viewedAt: now },
+      update: { viewedAt: now },
+    }),
+  ]);
+
+  return { accepted: true };
+}
+
+export async function getIdeaViewers(ideaId: string, viewer: AuthUser) {
+  const idea = await prisma.idea.findUnique({
+    where: { id: ideaId },
+    select: { id: true, founderId: true },
+  });
+
+  if (!idea) {
+    throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
+  }
+
+  if (idea.founderId !== viewer.id && !viewer.isAdmin) {
+    throw new AppError(403, 'FORBIDDEN', 'Only the founder can view the viewer list');
+  }
+
+  const [views, acceptances] = await Promise.all([
+    prisma.ideaView.findMany({
+      where: { ideaId },
+      orderBy: { viewedAt: 'desc' },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            name: true,
+            avatarUrl: true,
+            linkedinVerified: true,
+            reputationTier: true,
+          },
+        },
+      },
+    }),
+    prisma.confidentialityAcceptance.findMany({
+      where: { ideaId },
+      select: { userId: true, acceptedAt: true },
+    }),
+  ]);
+
+  const acceptedMap = new Map(acceptances.map((a) => [a.userId, a.acceptedAt.toISOString()]));
+
+  return views.map((v) => ({
+    user: v.user,
+    viewedAt: v.viewedAt.toISOString(),
+    acceptedTermsAt: acceptedMap.get(v.userId) ?? null,
+  }));
 }

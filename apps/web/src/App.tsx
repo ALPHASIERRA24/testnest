@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom';
 import { AppProviders } from '@/app/providers';
 import { OnboardingGuard, RequireOnboardedIfSignedIn } from '@/app/RouteGuards';
 import { ExplorePage } from '@/pages/ExplorePage';
+import { FeedPage } from '@/pages/FeedPage';
 import { HomePage } from '@/pages/HomePage';
 import { IdeaDetailPage } from '@/pages/IdeaDetailPage';
 import { IdeaEditorPage } from '@/pages/IdeaEditorPage';
@@ -46,6 +47,14 @@ export function AppRoutes() {
         element={
           <RequireOnboardedIfSignedIn>
             <ExplorePage />
+          </RequireOnboardedIfSignedIn>
+        }
+      />
+      <Route
+        path="/feed"
+        element={
+          <RequireOnboardedIfSignedIn requireLogin>
+            <FeedPage />
           </RequireOnboardedIfSignedIn>
         }
       />

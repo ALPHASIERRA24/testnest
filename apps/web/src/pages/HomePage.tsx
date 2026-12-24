@@ -8,6 +8,7 @@ import {
   MailWarning,
   Plus,
   RefreshCw,
+  Sparkles,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -83,8 +84,14 @@ export function HomePage() {
             user && (
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link
-                  to="/ideas/new"
+                  to="/feed"
                   className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-5 text-sm font-medium text-accent-foreground hover:bg-accent/90"
+                >
+                  <Sparkles className="h-4 w-4" /> Matched feed
+                </Link>
+                <Link
+                  to="/ideas/new"
+                  className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-surface px-5 text-sm font-medium text-ink hover:bg-canvas"
                 >
                   <Plus className="h-4 w-4" /> Post an idea
                 </Link>

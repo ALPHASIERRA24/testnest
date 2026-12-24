@@ -4,10 +4,12 @@ import { optionalAuth, requireAuth, requireVerifiedEmail } from '../../middlewar
 import { writeRateLimiter } from '../../middleware/rateLimit.js';
 import { validateBody } from '../../middleware/validate.js';
 import {
+  acceptTermsController,
   closeIdeaController,
   createIdeaController,
   exploreIdeasController,
   getIdeaDetailController,
+  getIdeaViewersController,
   listMyIdeasController,
   publishIdeaController,
   updateIdeaController,
@@ -42,3 +44,5 @@ ideasRouter.post(
   publishIdeaController,
 );
 ideasRouter.post('/:id/close', requireAuth, writeRateLimiter, closeIdeaController);
+ideasRouter.post('/:id/accept-terms', requireAuth, writeRateLimiter, acceptTermsController);
+ideasRouter.get('/:id/viewers', requireAuth, getIdeaViewersController);

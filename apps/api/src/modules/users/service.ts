@@ -9,6 +9,7 @@ import {
 import { prisma } from '../../lib/prisma.js';
 import { toAuthUser, USER_SELECT } from '../../middleware/auth.js';
 import { AppError } from '../../middleware/errorHandler.js';
+import { computeMatchesForTester } from '../matching/service.js';
 
 const RESERVED_USERNAMES = new Set([
   'admin',
@@ -159,6 +160,7 @@ export async function completeOnboarding(userId: string, input: OnboardingInput)
     return { user: toAuthUser(user), profile, notificationPrefs };
   });
 
+  await computeMatchesForTester(userId);
   return updated;
 }
 
@@ -246,6 +248,7 @@ export async function updateMyProfile(userId: string, input: UpdateProfileInput)
     };
   });
 
+  await computeMatchesForTester(userId);
   return updated;
 }
 

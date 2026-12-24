@@ -15,6 +15,7 @@ import type {
   ProblemArea,
   Profession,
   PrototypeType,
+  ReputationTier,
   Sector,
 } from '@testnest/shared';
 import { apiFetch } from '@/lib/api';
@@ -77,6 +78,57 @@ export interface IdeaDetail {
   };
 }
 
+export type IdeaDetailResponse =
+  | {
+      locked: true;
+      matchScore: number | null;
+      preview: {
+        id: string;
+        title: string;
+        category: Sector;
+        stage: IdeaStage;
+        track: IdeaTrack;
+        durationDays: number;
+        visibility: IdeaVisibility;
+        status: IdeaStatus;
+        founder: {
+          id: string;
+          username: string | null;
+          name: string | null;
+          avatarUrl: string | null;
+          linkedinVerified: boolean;
+        };
+      };
+    }
+  | {
+      locked: false;
+      matchScore: number | null;
+      idea: IdeaDetail;
+    };
+
+export interface MatchedFeedIdea extends IdeaSummary {
+  matchScore: number;
+}
+
+export interface MatchedFeedResponse {
+  threshold: number;
+  matched: MatchedFeedIdea[];
+  fallback: IdeaSummary[];
+}
+
+export interface IdeaViewerItem {
+  user: {
+    id: string;
+    username: string | null;
+    name: string | null;
+    avatarUrl: string | null;
+    linkedinVerified: boolean;
+    reputationTier: ReputationTier;
+  };
+  viewedAt: string;
+  acceptedTermsAt: string | null;
+}
+
 export interface ExploreResponse {
   items: IdeaSummary[];
   nextCursor: string | null;
@@ -121,13 +173,26 @@ export async function fetchExploreIdeas(
   return apiFetch<ExploreResponse>(`/api/v1/ideas${query ? `?${query}` : ''}`);
 }
 
+export async function fetchMatchedFeed(): Promise<MatchedFeedResponse> {
+  return apiFetch<MatchedFeedResponse>('/api/v1/feed/matched');
+}
+
 export async function fetchMyIdeas(): Promise<{ items: IdeaSummary[] }> {
   return apiFetch<{ items: IdeaSummary[] }>('/api/v1/ideas/mine');
 }
 
-export async function fetchIdeaDetail(id: string): Promise<IdeaDetail> {
-  const data = await apiFetch<{ idea: IdeaDetail }>(`/api/v1/ideas/${encodeURIComponent(id)}`);
-  return data.idea;
+export async function fetchIdeaDetail(id: string): Promise<IdeaDetailResponse> {
+  return apiFetch<IdeaDetailResponse>(`/api/v1/ideas/${encodeURIComponent(id)}`);
+}
+
+export async function acceptConfidentialityTerms(id: string): Promise<{ accepted: boolean }> {
+  return apiFetch<{ accepted: boolean }>(`/api/v1/ideas/${encodeURIComponent(id)}/accept-terms`, {
+    method: 'POST',
+  });
+}
+
+export async function fetchIdeaViewers(id: string): Promise<{ viewers: IdeaViewerItem[] }> {
+  return apiFetch<{ viewers: IdeaViewerItem[] }>(`/api/v1/ideas/${encodeURIComponent(id)}/viewers`);
 }
 
 export async function createIdea(input: IdeaUpsertInput): Promise<IdeaDetail> {

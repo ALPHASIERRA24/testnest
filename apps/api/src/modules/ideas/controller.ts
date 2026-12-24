@@ -96,8 +96,37 @@ export async function getIdeaDetailController(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const idea = await ideasService.getIdeaDetail(String(req.params.id ?? ''), req.authUser);
-    res.status(200).json({ idea });
+    const result = await ideasService.getIdeaDetail(String(req.params.id ?? ''), req.authUser);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function acceptTermsController(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const result = await ideasService.acceptConfidentialityTerms(
+      String(req.params.id ?? ''),
+      req.authUser!.id,
+    );
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getIdeaViewersController(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const viewers = await ideasService.getIdeaViewers(String(req.params.id ?? ''), req.authUser!);
+    res.status(200).json({ viewers });
   } catch (err) {
     next(err);
   }

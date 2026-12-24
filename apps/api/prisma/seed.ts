@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import { CREDITS } from '@testnest/shared';
+import { computeMatchesForIdea } from '../src/modules/matching/service.js';
 
 const prisma = new PrismaClient();
 
@@ -145,6 +146,8 @@ export async function runSeed(db: PrismaClient = prisma) {
       },
     },
   });
+
+  await computeMatchesForIdea(idea.id);
 
   console.info('Seed skeleton completed:', {
     badges: badges.length,
