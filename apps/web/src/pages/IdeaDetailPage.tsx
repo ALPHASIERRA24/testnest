@@ -13,6 +13,7 @@ import {
   Calendar,
   Eye,
   ExternalLink,
+  Flag,
   Lock,
   Pencil,
   ShieldCheck,
@@ -27,6 +28,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/features/auth/useAuth';
 import {
+  fetchIdeaFeedback,
+  markPrototypeClicked,
+  submitContentReport,
+} from '@/features/feedback/api';
+import { CommentsSection } from '@/features/feedback/CommentsSection';
+import { ReviewsSection } from '@/features/feedback/ReviewsSection';
+import {
   acceptConfidentialityTerms,
   closeIdea,
   fetchIdeaDetail,
@@ -40,7 +48,12 @@ export function IdeaDetailPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [actionError, setActionError] = useState<string | null>(null);
-  const [busyAction, setBusyAction] = useState<'publish' | 'close' | 'accept' | null>(null);
+  const [busyAction, setBusyAction] = useState<'publish' | 'close' | 'accept' | 'report' | null>(
+    null,
+  );
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState('');
+  const [reportNotice, setReportNotice] = useState<string | null>(null);
 
   const {
     data: detailRes,
@@ -61,6 +74,36 @@ export function IdeaDetailPage() {
     queryFn: () => fetchIdeaViewers(id),
     enabled: Boolean(isFounder && idea && idea.status !== 'DRAFT'),
   });
+
+  const { data: feedbackData } = useQuery({
+    queryKey: ['ideas', 'feedback', id],
+    queryFn: () => fetchIdeaFeedback(id),
+    enabled: Boolean(idea && idea.status !== 'DRAFT'),
+  });
+
+  const handleReportIdea = async () => {
+    if (!idea) return;
+    if (reportReason.trim().length < 5) {
+      setActionError('Please enter at least 5 characters explaining your report.');
+      return;
+    }
+    setActionError(null);
+    setBusyAction('report');
+    try {
+      await submitContentReport({
+        targetType: 'IDEA',
+        targetId: idea.id,
+        reason: reportReason.trim(),
+      });
+      setReportOpen(false);
+      setReportReason('');
+      setReportNotice('Idea reported for moderator review.');
+    } catch (err) {
+      setActionError(err instanceof ApiClientError ? err.message : 'Unable to report idea.');
+    } finally {
+      setBusyAction(null);
+    }
+  };
 
   const handlePublish = async () => {
     if (!idea) return;
@@ -280,6 +323,11 @@ export function IdeaDetailPage() {
                       href={idea.prototypeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() => {
+                        if (user) {
+                          void markPrototypeClicked(idea.id).catch(() => {});
+                        }
+                      }}
                       className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent/90"
                     >
                       {PROTOTYPE_BUTTON_LABELS[idea.prototypeType]}
@@ -314,8 +362,48 @@ export function IdeaDetailPage() {
                     </span>
                     <span>{idea.counts.reviews} reviews</span>
                     <span>{idea.counts.reactions} reactions</span>
+                    {user && !isFounder && (
+                      <button
+                        type="button"
+                        onClick={() => setReportOpen((v) => !v)}
+                        className="inline-flex items-center gap-1 hover:text-red-700"
+                      >
+                        <Flag className="h-3.5 w-3.5" /> Report idea
+                      </button>
+                    )}
                   </div>
                 </div>
+
+                {reportNotice && (
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+                    {reportNotice}
+                  </div>
+                )}
+
+                {reportOpen && (
+                  <div className="space-y-2 rounded-lg border border-border bg-canvas p-3">
+                    <input
+                      type="text"
+                      value={reportReason}
+                      onChange={(e) => setReportReason(e.target.value)}
+                      placeholder="Reason for reporting this idea..."
+                      className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-ink"
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busyAction !== null}
+                        onClick={() => void handleReportIdea()}
+                      >
+                        Submit report
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setReportOpen(false)}>
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -443,6 +531,13 @@ export function IdeaDetailPage() {
                   ))}
                 </CardContent>
               </Card>
+            )}
+
+            {idea.status !== 'DRAFT' && (
+              <>
+                <ReviewsSection idea={idea} feedback={feedbackData} isFounder={isFounder} />
+                <CommentsSection ideaId={idea.id} />
+              </>
             )}
 
             {isFounder && viewersData && (

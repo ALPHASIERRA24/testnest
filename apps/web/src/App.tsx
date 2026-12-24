@@ -11,6 +11,7 @@ import { OnboardingPage } from '@/pages/OnboardingPage';
 import { PrivacyPage } from '@/pages/PrivacyPage';
 import { PublicProfilePage } from '@/pages/PublicProfilePage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
+import { ReviewPage } from '@/pages/ReviewPage';
 import { SearchPage } from '@/pages/SearchPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { SignupPage } from '@/pages/SignupPage';
@@ -79,6 +80,14 @@ export function AppRoutes() {
         element={
           <RequireOnboardedIfSignedIn requireLogin>
             <IdeaEditorPage />
+          </RequireOnboardedIfSignedIn>
+        }
+      />
+      <Route
+        path="/ideas/:id/review"
+        element={
+          <RequireOnboardedIfSignedIn requireLogin>
+            <ReviewPage />
           </RequireOnboardedIfSignedIn>
         }
       />

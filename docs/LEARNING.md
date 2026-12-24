@@ -22,7 +22,7 @@ When someone uses TestNest:
 | **M3**    | Mandatory 3-step onboarding, profile settings, public profile, username check            | [M3 — Onboarding, Profiles & Mode Switch](./milestones/M3-onboarding-profiles.md) |
 | **M4**    | Idea posting, tracks, prototype links, Cloudinary uploads, Explore & full-text search    | [M4 — Ideas, Cloudinary Media & Search](./milestones/M4-ideas-search.md)          |
 | **M5**    | `scoreMatch` engine, `IdeaMatch` feed, private idea terms & viewer log                   | [M5 — Matching Engine, Feed & Confidentiality](./milestones/M5-matching-feed.md)  |
-| **M6**    | Quick reactions, structured reviews, anti-spam rules, comments & mentions                | _Coming after M6 completes_                                                       |
+| **M6**    | Quick reactions, structured reviews, anti-spam rules, comments & mentions                | [M6 — Feedback, Reviews & Discussion](./milestones/M6-feedback-discussion.md)     |
 | **M7**    | Founder dashboard, human report charts, segment privacy, shareable link                  | _Coming after M7 completes_                                                       |
 | **M8**    | Prototype test joining, check-ins (Day 7/14/Final), `pg-boss` reminders, retention       | _Coming after M8 completes_                                                       |
 | **M9**    | `AiService` + `SearchService`, AI feedback summary, sourced AI research report           | _Coming after M9 completes_                                                       |

@@ -499,12 +499,13 @@ model IdeaMatch {
 }
 
 model IdeaView {
-  id        String   @id @default(cuid())
-  ideaId    String
-  userId    String
-  viewedAt  DateTime @default(now())
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                 String    @id @default(cuid())
+  ideaId             String
+  userId             String
+  viewedAt           DateTime  @default(now())
+  prototypeClickedAt DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   idea Idea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

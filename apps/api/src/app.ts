@@ -9,8 +9,11 @@ import { logger } from './lib/logger.js';
 import { prisma } from './lib/prisma.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { authRouter } from './modules/auth/routes.js';
+import { commentsRouter, ideaCommentsRouter } from './modules/comments/routes.js';
 import { feedRouter } from './modules/feed/routes.js';
+import { ideaFeedbackRouter, reviewsRouter } from './modules/feedback/routes.js';
 import { ideasRouter } from './modules/ideas/routes.js';
+import { contentReportsRouter } from './modules/reports/routes.js';
 import { searchRouter } from './modules/search/routes.js';
 import { uploadsRouter } from './modules/uploads/routes.js';
 import { meRouter, usersRouter } from './modules/users/routes.js';
@@ -59,6 +62,11 @@ export function createApp() {
   app.use('/api/v1/me', meRouter);
   app.use('/api/v1/uploads', uploadsRouter);
   app.use('/api/v1/ideas', ideasRouter);
+  app.use('/api/v1/ideas/:id', ideaFeedbackRouter);
+  app.use('/api/v1/ideas/:id', ideaCommentsRouter);
+  app.use('/api/v1/reviews', reviewsRouter);
+  app.use('/api/v1/comments', commentsRouter);
+  app.use('/api/v1/content-reports', contentReportsRouter);
   app.use('/api/v1/feed', feedRouter);
   app.use('/api/v1/search', searchRouter);
 
