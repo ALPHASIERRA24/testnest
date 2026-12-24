@@ -322,7 +322,10 @@ export function IdeaEditorPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="idea-title">Title (max 80 chars)</Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="idea-title">Title (3–80 chars)</Label>
+                    <span className="text-xs text-muted">{title.trim().length}/80</span>
+                  </div>
                   <Input
                     id="idea-title"
                     maxLength={80}
@@ -332,7 +335,10 @@ export function IdeaEditorPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="idea-pitch">One-line pitch (max 140 chars)</Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="idea-pitch">One-line pitch (10–140 chars)</Label>
+                    <span className="text-xs text-muted">{pitch.trim().length}/140</span>
+                  </div>
                   <Input
                     id="idea-pitch"
                     maxLength={140}
@@ -374,7 +380,14 @@ export function IdeaEditorPage() {
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="idea-problem">Problem it solves (20–1,000 chars)</Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="idea-problem">Problem it solves (20–1,000 chars)</Label>
+                    <span
+                      className={`text-xs ${problem.trim().length >= 20 ? 'text-muted' : 'text-amber-700'}`}
+                    >
+                      {problem.trim().length}/1000 (min 20)
+                    </span>
+                  </div>
                   <textarea
                     id="idea-problem"
                     rows={4}
@@ -385,7 +398,14 @@ export function IdeaEditorPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="idea-how">How it works (20–1,500 chars)</Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="idea-how">How it works (20–1,500 chars)</Label>
+                    <span
+                      className={`text-xs ${howItWorks.trim().length >= 20 ? 'text-muted' : 'text-amber-700'}`}
+                    >
+                      {howItWorks.trim().length}/1500 (min 20)
+                    </span>
+                  </div>
                   <textarea
                     id="idea-how"
                     rows={4}
@@ -795,6 +815,15 @@ export function IdeaEditorPage() {
                 </div>
               </CardContent>
             </Card>
+
+            {errorMessage && (
+              <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+              >
+                {errorMessage}
+              </div>
+            )}
 
             <div className="flex flex-wrap justify-end gap-3">
               <Button
