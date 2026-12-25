@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
   BadgeCheck,
+  BarChart3,
   CheckCircle2,
   Compass,
   FlaskConical,
@@ -94,6 +95,12 @@ export function HomePage() {
                   className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-surface px-5 text-sm font-medium text-ink hover:bg-canvas"
                 >
                   <Plus className="h-4 w-4" /> Post an idea
+                </Link>
+                <Link
+                  to="/dashboard"
+                  className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-surface px-5 text-sm font-medium text-ink hover:bg-canvas"
+                >
+                  <BarChart3 className="h-4 w-4" /> Founder dashboard
                 </Link>
                 <Link
                   to="/explore"

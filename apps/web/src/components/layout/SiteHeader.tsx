@@ -1,6 +1,7 @@
 import { SECTOR_LABELS } from '@testnest/shared';
 import {
   BadgeCheck,
+  BarChart3,
   Compass,
   LogOut,
   Plus,
@@ -87,13 +88,22 @@ export function SiteHeader() {
           </Link>
 
           {user?.onboardingCompleted && (
-            <Link
-              to="/feed"
-              className="hidden items-center gap-1.5 text-sm font-medium text-muted hover:text-ink sm:inline-flex"
-            >
-              <Sparkles className="h-4 w-4" />
-              Feed
-            </Link>
+            <>
+              <Link
+                to="/feed"
+                className="hidden items-center gap-1.5 text-sm font-medium text-muted hover:text-ink sm:inline-flex"
+              >
+                <Sparkles className="h-4 w-4" />
+                Feed
+              </Link>
+              <Link
+                to="/dashboard"
+                className="hidden items-center gap-1.5 text-sm font-medium text-muted hover:text-ink md:inline-flex"
+              >
+                <BarChart3 className="h-4 w-4" />
+                Dashboard
+              </Link>
+            </>
           )}
         </div>
 

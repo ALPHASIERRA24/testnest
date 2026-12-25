@@ -2,10 +2,12 @@ import { Route, Routes } from 'react-router-dom';
 import { AppProviders } from '@/app/providers';
 import { OnboardingGuard, RequireOnboardedIfSignedIn } from '@/app/RouteGuards';
 import { ExplorePage } from '@/pages/ExplorePage';
+import { DashboardPage } from '@/pages/DashboardPage';
 import { FeedPage } from '@/pages/FeedPage';
 import { HomePage } from '@/pages/HomePage';
 import { IdeaDetailPage } from '@/pages/IdeaDetailPage';
 import { IdeaEditorPage } from '@/pages/IdeaEditorPage';
+import { IdeaReportPage } from '@/pages/IdeaReportPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { OnboardingPage } from '@/pages/OnboardingPage';
 import { PrivacyPage } from '@/pages/PrivacyPage';
@@ -14,6 +16,7 @@ import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { ReviewPage } from '@/pages/ReviewPage';
 import { SearchPage } from '@/pages/SearchPage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { SharedReportPage } from '@/pages/SharedReportPage';
 import { SignupPage } from '@/pages/SignupPage';
 import { TermsPage } from '@/pages/TermsPage';
 import { VerifyEmailPage } from '@/pages/VerifyEmailPage';
@@ -99,6 +102,23 @@ export function AppRoutes() {
           </RequireOnboardedIfSignedIn>
         }
       />
+      <Route
+        path="/dashboard"
+        element={
+          <RequireOnboardedIfSignedIn requireLogin>
+            <DashboardPage />
+          </RequireOnboardedIfSignedIn>
+        }
+      />
+      <Route
+        path="/ideas/:id/report"
+        element={
+          <RequireOnboardedIfSignedIn requireLogin>
+            <IdeaReportPage />
+          </RequireOnboardedIfSignedIn>
+        }
+      />
+      <Route path="/r/:token" element={<SharedReportPage />} />
       <Route
         path="/settings"
         element={

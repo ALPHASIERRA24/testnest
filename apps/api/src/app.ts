@@ -13,6 +13,12 @@ import { commentsRouter, ideaCommentsRouter } from './modules/comments/routes.js
 import { feedRouter } from './modules/feed/routes.js';
 import { ideaFeedbackRouter, reviewsRouter } from './modules/feedback/routes.js';
 import { ideasRouter } from './modules/ideas/routes.js';
+import {
+  dashboardRouter,
+  ideaReportsRouter,
+  publicShareRouter,
+  shareLinksRouter,
+} from './modules/reports/humanReportRoutes.js';
 import { contentReportsRouter } from './modules/reports/routes.js';
 import { searchRouter } from './modules/search/routes.js';
 import { uploadsRouter } from './modules/uploads/routes.js';
@@ -60,12 +66,16 @@ export function createApp() {
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/users', usersRouter);
   app.use('/api/v1/me', meRouter);
+  app.use('/api/v1/me', dashboardRouter);
   app.use('/api/v1/uploads', uploadsRouter);
   app.use('/api/v1/ideas', ideasRouter);
   app.use('/api/v1/ideas/:id', ideaFeedbackRouter);
   app.use('/api/v1/ideas/:id', ideaCommentsRouter);
+  app.use('/api/v1/ideas/:id', ideaReportsRouter);
   app.use('/api/v1/reviews', reviewsRouter);
   app.use('/api/v1/comments', commentsRouter);
+  app.use('/api/v1/share-links', shareLinksRouter);
+  app.use('/api/v1/r', publicShareRouter);
   app.use('/api/v1/content-reports', contentReportsRouter);
   app.use('/api/v1/feed', feedRouter);
   app.use('/api/v1/search', searchRouter);

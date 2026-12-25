@@ -10,6 +10,7 @@ import {
 } from '@testnest/shared';
 import {
   BadgeCheck,
+  BarChart3,
   Calendar,
   Eye,
   ExternalLink,
@@ -298,6 +299,14 @@ export function IdeaDetailPage() {
                             {busyAction === 'publish' ? 'Publishing...' : 'Publish'}
                           </Button>
                         </>
+                      )}
+                      {idea.status !== 'DRAFT' && (
+                        <Link
+                          to={`/ideas/${idea.id}/report`}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3 text-sm font-medium text-accent-foreground hover:bg-accent/90"
+                        >
+                          <BarChart3 className="h-3.5 w-3.5" /> View report
+                        </Link>
                       )}
                       {idea.status === 'LIVE' && (
                         <Button

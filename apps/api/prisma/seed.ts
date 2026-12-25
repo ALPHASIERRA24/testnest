@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import { CREDITS } from '@testnest/shared';
@@ -144,6 +145,196 @@ export async function runSeed(db: PrismaClient = prisma) {
           },
         },
       },
+    },
+  });
+
+  await computeMatchesForIdea(idea.id);
+
+  const extraTesters = [
+    {
+      id: 'seed_tester_2',
+      email: 'tester2@testnest.dev',
+      username: 'rohan_fin',
+      name: 'Rohan Kulkarni',
+      city: 'Pune',
+      state: 'Maharashtra',
+      ageGroup: 'AGE_25_34' as const,
+      profession: 'SOFTWARE_IT' as const,
+      lifeStage: 'WORKING_PROFESSIONAL' as const,
+      reaction: 'USE' as const,
+      disappointment: 'VERY_DISAPPOINTED' as const,
+      payBand: 'INR_100_499' as const,
+      helpful: true as boolean | null,
+      notifyAtLaunch: true,
+      mainBenefit: 'Cuts out awkward WhatsApp chasing with roommates every month.',
+      problemSolved:
+        'Tracking shared groceries, electricity, and maid bills across four roommates usually takes 40 minutes of spreadsheet work.',
+      worry: 'All roommates need to accept the split link without friction on day one.',
+    },
+    {
+      id: 'seed_tester_3',
+      email: 'tester3@testnest.dev',
+      username: 'ananya_dev',
+      name: 'Ananya Deshmukh',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      ageGroup: 'AGE_25_34' as const,
+      profession: 'SOFTWARE_IT' as const,
+      lifeStage: 'WORKING_PROFESSIONAL' as const,
+      reaction: 'USE' as const,
+      disappointment: 'VERY_DISAPPOINTED' as const,
+      payBand: 'INR_100_499' as const,
+      helpful: true as boolean | null,
+      notifyAtLaunch: true,
+      mainBenefit: 'One-tap monthly UPI settlement for recurring flat expenses.',
+      problemSolved:
+        'Manually remembering who paid the Wi-Fi and water purifier bills leads to missed reimbursements every month.',
+      worry: 'Auto-parsing SMS or UPI receipts must respect privacy and avoid false positives.',
+    },
+    {
+      id: 'seed_tester_4',
+      email: 'tester4@testnest.dev',
+      username: 'vikram_mba',
+      name: 'Vikram Rao',
+      city: 'Bengaluru',
+      state: 'Karnataka',
+      ageGroup: 'AGE_25_34' as const,
+      profession: 'BUSINESS_SALES' as const,
+      lifeStage: 'WORKING_PROFESSIONAL' as const,
+      reaction: 'MAYBE' as const,
+      disappointment: 'SOMEWHAT_DISAPPOINTED' as const,
+      payBand: 'FREE_ONLY' as const,
+      helpful: null as boolean | null,
+      notifyAtLaunch: false,
+      mainBenefit: 'Cleaner UI than Splitwise for recurring Indian UPI households.',
+      problemSolved:
+        'Splitwise works fine for trips, though recurring monthly flat rent and maid expenses feel cluttered.',
+      worry:
+        'Switching our existing flat group off Splitwise requires an easy import or clear speed win.',
+    },
+  ];
+
+  for (const t of extraTesters) {
+    const user = await db.user.upsert({
+      where: { email: t.email },
+      update: {},
+      create: {
+        id: t.id,
+        email: t.email,
+        emailVerified: true,
+        username: t.username,
+        name: t.name,
+        role: 'TESTER',
+        onboardingCompleted: true,
+        consentAt: new Date(),
+        profile: {
+          create: {
+            ageGroup: t.ageGroup,
+            city: t.city,
+            state: t.state,
+            profession: t.profession,
+            lifeStage: t.lifeStage,
+            interests: ['FINTECH', 'SAAS'],
+            problems: ['SAVING_MONEY', 'PRODUCTIVITY'],
+          },
+        },
+      },
+    });
+
+    await db.reaction.upsert({
+      where: {
+        ideaId_userId_versionNumber: {
+          ideaId: idea.id,
+          userId: user.id,
+          versionNumber: 1,
+        },
+      },
+      update: {},
+      create: {
+        ideaId: idea.id,
+        userId: user.id,
+        versionNumber: 1,
+        value: t.reaction,
+      },
+    });
+
+    const contentHash = crypto
+      .createHash('sha256')
+      .update(`${t.problemSolved}||${t.worry}`)
+      .digest('hex');
+
+    await db.review.upsert({
+      where: {
+        ideaId_testerId_versionNumber: {
+          ideaId: idea.id,
+          testerId: user.id,
+          versionNumber: 1,
+        },
+      },
+      update: {},
+      create: {
+        ideaId: idea.id,
+        testerId: user.id,
+        versionNumber: 1,
+        problemSolved: t.problemSolved,
+        payBand: t.payBand,
+        worry: t.worry,
+        disappointment: t.disappointment,
+        mainBenefit: t.mainBenefit,
+        notifyAtLaunch: t.notifyAtLaunch,
+        durationSeconds: 95,
+        contentHash,
+        helpful: t.helpful,
+      },
+    });
+  }
+
+  // Also ensure demo_tester has a seeded reaction + review on seed_idea_1
+  await db.reaction.upsert({
+    where: {
+      ideaId_userId_versionNumber: {
+        ideaId: idea.id,
+        userId: tester.id,
+        versionNumber: 1,
+      },
+    },
+    update: {},
+    create: {
+      ideaId: idea.id,
+      userId: tester.id,
+      versionNumber: 1,
+      value: 'USE',
+    },
+  });
+
+  const priyaHash = crypto
+    .createHash('sha256')
+    .update('priya-seed-khatasplit-review')
+    .digest('hex');
+  await db.review.upsert({
+    where: {
+      ideaId_testerId_versionNumber: {
+        ideaId: idea.id,
+        testerId: tester.id,
+        versionNumber: 1,
+      },
+    },
+    update: {},
+    create: {
+      ideaId: idea.id,
+      testerId: tester.id,
+      versionNumber: 1,
+      problemSolved:
+        'Splitting recurring apartment rent and utility UPI transfers with flatmates takes tedious manual follow-up.',
+      payBand: 'INR_1_99',
+      worry:
+        'I want clarity on whether all flatmates need to install the app or can pay via UPI link.',
+      disappointment: 'VERY_DISAPPOINTED',
+      mainBenefit: 'Automated recurring UPI circles built specifically for Indian flatmates.',
+      notifyAtLaunch: true,
+      durationSeconds: 110,
+      contentHash: priyaHash,
+      helpful: true,
     },
   });
 

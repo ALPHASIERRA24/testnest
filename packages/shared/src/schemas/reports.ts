@@ -1,0 +1,118 @@
+import type {
+  DisappointmentLevel,
+  IdeaStage,
+  IdeaStatus,
+  IdeaTrack,
+  IdeaVisibility,
+  PayBand,
+  PayMode,
+  ReputationTier,
+  Sector,
+} from '../enums.js';
+
+export interface HumanReportSegmentRow {
+  dimension: 'lifeStage' | 'profession' | 'ageGroup';
+  key: string;
+  label: string;
+  count: number;
+  veryDisappointedPct: number;
+  topPayBand: PayBand;
+}
+
+export interface HumanReportQuote {
+  id: string;
+  mainBenefit: string;
+  problemSolved: string;
+  worry: string;
+  disappointment: DisappointmentLevel;
+  payBand: PayBand;
+  helpful: boolean | null;
+  createdAt: string;
+  tester: {
+    username: string | null;
+    name: string | null;
+    reputationTier: ReputationTier;
+  } | null;
+}
+
+export interface HumanReportData {
+  idea: {
+    id: string;
+    title: string;
+    pitch: string;
+    category: Sector;
+    stage: IdeaStage;
+    track: IdeaTrack;
+    payMode: PayMode;
+    visibility: IdeaVisibility;
+    status: IdeaStatus;
+    currentVersion: number;
+    availableVersions: number[];
+  };
+  versionNumber: number;
+  headline: {
+    totalReviews: number;
+    veryDisappointedCount: number;
+    veryDisappointedPct: number;
+    somewhatDisappointedPct: number;
+    notDisappointedPct: number;
+    benchmarkPct: number;
+    verdict: string;
+  };
+  reactionSplit: {
+    USE: number;
+    MAYBE: number;
+    PASS: number;
+    total: number;
+  };
+  payBandDistribution: Array<{
+    band: PayBand;
+    label: string;
+    count: number;
+    pct: number;
+  }>;
+  topQuotes: HumanReportQuote[];
+  segments: HumanReportSegmentRow[];
+  commitmentSignals: {
+    notifyAtLaunchCount: number;
+  };
+  shareLinks?: Array<{
+    id: string;
+    token: string;
+    createdAt: string;
+  }>;
+}
+
+export interface DashboardIdeaItem {
+  id: string;
+  title: string;
+  category: Sector;
+  stage: IdeaStage;
+  track: IdeaTrack;
+  visibility: IdeaVisibility;
+  status: IdeaStatus;
+  currentVersion: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  createdAt: string;
+  stats: {
+    views: number;
+    matches: number;
+    reactions: number;
+    reviews: number;
+    comments: number;
+    veryDisappointedPct: number | null;
+    notifyAtLaunchCount: number;
+  };
+}
+
+export interface FounderDashboardResponse {
+  totals: {
+    totalIdeas: number;
+    liveIdeas: number;
+    totalViews: number;
+    totalReactions: number;
+    totalReviews: number;
+  };
+  ideas: DashboardIdeaItem[];
+}
