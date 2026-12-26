@@ -19,6 +19,7 @@ import {
   type Profession,
   type ReactionValue,
   type ReputationTier,
+  type RetentionFunnel,
   type Sector,
 } from '@testnest/shared';
 
@@ -131,15 +132,69 @@ function buildVerdict(totalReviews: number, veryPct: number): string {
   return `Building toward product-market fit: ${veryPct}% would be very disappointed (below the ${PMF_BENCHMARK_PCT}% benchmark — check top worries below).`;
 }
 
+export interface ReportParticipationInput {
+  checkIns: Array<{
+    number: number;
+    completedAt: Date | null;
+  }>;
+}
+
+function buildRetentionFunnel(participations: ReportParticipationInput[]): RetentionFunnel {
+  const startedCount = participations.length;
+  const completedCountFor = (num: number) =>
+    participations.filter((p) => p.checkIns.some((c) => c.number === num && c.completedAt !== null))
+      .length;
+
+  const week1CompletedCount = completedCountFor(1);
+  const week2CompletedCount = completedCountFor(2);
+  const finalCompletedCount = completedCountFor(3);
+
+  const pct = (count: number) => (startedCount > 0 ? Math.round((count / startedCount) * 100) : 0);
+
+  return {
+    startedCount,
+    week1CompletedCount,
+    week2CompletedCount,
+    finalCompletedCount,
+    steps: [
+      {
+        key: 'STARTED',
+        label: 'Joined prototype test',
+        count: startedCount,
+        pct: startedCount > 0 ? 100 : 0,
+      },
+      {
+        key: 'WEEK_1',
+        label: 'Week 1 (Day 7)',
+        count: week1CompletedCount,
+        pct: pct(week1CompletedCount),
+      },
+      {
+        key: 'WEEK_2',
+        label: 'Week 2 (Day 14)',
+        count: week2CompletedCount,
+        pct: pct(week2CompletedCount),
+      },
+      {
+        key: 'FINAL',
+        label: 'Final check-in',
+        count: finalCompletedCount,
+        pct: pct(finalCompletedCount),
+      },
+    ],
+  };
+}
+
 export function buildHumanReport(params: {
   idea: ReportIdeaInput;
   versionNumber: number;
   reactions: ReactionValue[];
   reviews: ReportReviewInput[];
+  participations?: ReportParticipationInput[];
   shareLinks?: Array<{ id: string; token: string; createdAt: Date }>;
   anonymize: boolean;
 }): HumanReportData {
-  const { idea, versionNumber, reactions, reviews, shareLinks, anonymize } = params;
+  const { idea, versionNumber, reactions, reviews, participations, shareLinks, anonymize } = params;
   const totalReviews = reviews.length;
   const veryCount = reviews.filter((r) => r.disappointment === 'VERY_DISAPPOINTED').length;
   const somewhatCount = reviews.filter((r) => r.disappointment === 'SOMEWHAT_DISAPPOINTED').length;
@@ -238,6 +293,9 @@ export function buildHumanReport(params: {
     commitmentSignals: {
       notifyAtLaunchCount,
     },
+    ...(idea.track === 'PROTOTYPE'
+      ? { retention: buildRetentionFunnel(participations ?? []) }
+      : {}),
     ...(anonymize || !shareLinks
       ? {}
       : {

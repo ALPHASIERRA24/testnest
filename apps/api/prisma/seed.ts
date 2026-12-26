@@ -340,11 +340,178 @@ export async function runSeed(db: PrismaClient = prisma) {
 
   await computeMatchesForIdea(idea.id);
 
+  // Seed a PROTOTYPE track idea so check-ins, /tests, and Retention Funnel work out of the box
+  const protoJoinedAt = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000);
+  const protoDayMs = 24 * 60 * 60 * 1000;
+
+  const prototypeIdea = await db.idea.upsert({
+    where: { id: 'seed_idea_2' },
+    update: {},
+    create: {
+      id: 'seed_idea_2',
+      founderId: founder.id,
+      title: 'PulseStandup — 60-Second Async Voice Standups',
+      pitch: 'Replace daily 15-minute video calls with crisp 60-second async voice check-ins.',
+      problem:
+        'Distributed engineering squads lose deep-work blocks every morning to timezone-heavy sync standups.',
+      howItWorks:
+        'Record a 60-second update in Slack or web; AI groups blockers for the team lead before noon.',
+      category: 'SAAS',
+      stage: 'PROTOTYPE_READY',
+      track: 'PROTOTYPE',
+      durationDays: 30,
+      prototypeType: 'WEBSITE',
+      prototypeUrl: 'https://example.com/pulsestandup-demo',
+      visibility: 'PUBLIC',
+      status: 'LIVE',
+      payMode: 'MONTHLY',
+      startsAt: new Date(Date.now() - 20 * protoDayMs),
+      endsAt: new Date(Date.now() + 10 * protoDayMs),
+      target: {
+        create: {
+          ageGroups: ['AGE_25_34', 'AGE_35_44'],
+          professions: ['SOFTWARE_IT', 'DESIGN_CREATIVE', 'BUSINESS_SALES'],
+          lifeStages: ['EARLY_CAREER', 'WORKING_PROFESSIONAL'],
+          interests: ['SAAS', 'AI_ML'],
+          problems: ['PRODUCTIVITY'],
+          cities: ['Pune', 'Bengaluru', 'Mumbai'],
+        },
+      },
+      versions: {
+        create: {
+          number: 1,
+          snapshot: {
+            title: 'PulseStandup — 60-Second Async Voice Standups',
+            pitch:
+              'Replace daily 15-minute video calls with crisp 60-second async voice check-ins.',
+          },
+        },
+      },
+    },
+  });
+
+  await computeMatchesForIdea(prototypeIdea.id);
+
+  // Demo tester joined 8 days ago -> Week 1 check-in is DUE right now in /tests
+  const demoJoinedAt = new Date(Date.now() - 8 * protoDayMs);
+  await db.testParticipation.upsert({
+    where: {
+      ideaId_testerId_versionNumber: {
+        ideaId: prototypeIdea.id,
+        testerId: tester.id,
+        versionNumber: 1,
+      },
+    },
+    update: {},
+    create: {
+      ideaId: prototypeIdea.id,
+      testerId: tester.id,
+      versionNumber: 1,
+      joinedAt: demoJoinedAt,
+      status: 'ACTIVE',
+      checkIns: {
+        create: [
+          { number: 1, dueAt: new Date(demoJoinedAt.getTime() + 7 * protoDayMs) },
+          { number: 2, dueAt: new Date(demoJoinedAt.getTime() + 14 * protoDayMs) },
+          { number: 3, dueAt: new Date(demoJoinedAt.getTime() + 30 * protoDayMs) },
+        ],
+      },
+    },
+  });
+
+  // seed_tester_2 completed Week 1 + Week 2; seed_tester_3 completed Week 1
+  await db.testParticipation.upsert({
+    where: {
+      ideaId_testerId_versionNumber: {
+        ideaId: prototypeIdea.id,
+        testerId: 'seed_tester_2',
+        versionNumber: 1,
+      },
+    },
+    update: {},
+    create: {
+      ideaId: prototypeIdea.id,
+      testerId: 'seed_tester_2',
+      versionNumber: 1,
+      joinedAt: protoJoinedAt,
+      status: 'ACTIVE',
+      checkIns: {
+        create: [
+          {
+            number: 1,
+            dueAt: new Date(protoJoinedAt.getTime() + 7 * protoDayMs),
+            completedAt: new Date(protoJoinedAt.getTime() + 7 * protoDayMs),
+            usedThisWeek: true,
+            frequency: 'DAILY',
+            disappointment: 'VERY_DISAPPOINTED',
+            whatChanged: 'Saved two hours of morning calendar clutter across our 6-person pod.',
+            fixFirst: 'Add keyboard shortcut to record directly from the browser popup.',
+          },
+          {
+            number: 2,
+            dueAt: new Date(protoJoinedAt.getTime() + 14 * protoDayMs),
+            completedAt: new Date(protoJoinedAt.getTime() + 14 * protoDayMs),
+            usedThisWeek: true,
+            frequency: 'FEW_TIMES_A_WEEK',
+            disappointment: 'VERY_DISAPPOINTED',
+            whatChanged: 'Blockers digest in Slack kept async handoffs clear without a call.',
+            fixFirst: 'Allow 1.5x playback speed for long voice notes.',
+          },
+          {
+            number: 3,
+            dueAt: new Date(protoJoinedAt.getTime() + 30 * protoDayMs),
+          },
+        ],
+      },
+    },
+  });
+
+  await db.testParticipation.upsert({
+    where: {
+      ideaId_testerId_versionNumber: {
+        ideaId: prototypeIdea.id,
+        testerId: 'seed_tester_3',
+        versionNumber: 1,
+      },
+    },
+    update: {},
+    create: {
+      ideaId: prototypeIdea.id,
+      testerId: 'seed_tester_3',
+      versionNumber: 1,
+      joinedAt: protoJoinedAt,
+      status: 'ACTIVE',
+      checkIns: {
+        create: [
+          {
+            number: 1,
+            dueAt: new Date(protoJoinedAt.getTime() + 7 * protoDayMs),
+            completedAt: new Date(protoJoinedAt.getTime() + 8 * protoDayMs),
+            usedThisWeek: true,
+            frequency: 'ONCE',
+            disappointment: 'SOMEWHAT_DISAPPOINTED',
+            whatChanged: 'Recorded one Friday recap instead of typing bullet points.',
+            fixFirst: 'Improve transcript accuracy for Indian English product terms.',
+          },
+          {
+            number: 2,
+            dueAt: new Date(protoJoinedAt.getTime() + 14 * protoDayMs),
+          },
+          {
+            number: 3,
+            dueAt: new Date(protoJoinedAt.getTime() + 30 * protoDayMs),
+          },
+        ],
+      },
+    },
+  });
+
   console.info('Seed skeleton completed:', {
     badges: badges.length,
     founder: founder.username,
     tester: tester.username,
     idea: idea.id,
+    prototypeIdea: prototypeIdea.id,
   });
 }
 

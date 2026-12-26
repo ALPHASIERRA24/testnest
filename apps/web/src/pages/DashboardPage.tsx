@@ -163,6 +163,13 @@ export function DashboardPage() {
                             {item.stats.notifyAtLaunchCount > 0 && (
                               <span>{item.stats.notifyAtLaunchCount} launch opt-ins</span>
                             )}
+                            {item.track === 'PROTOTYPE' &&
+                              item.stats.joinedTestsCount !== undefined && (
+                                <span>
+                                  {item.stats.joinedTestsCount} joined ·{' '}
+                                  {item.stats.completedTestsCount ?? 0} completed
+                                </span>
+                              )}
                           </div>
                         </div>
 

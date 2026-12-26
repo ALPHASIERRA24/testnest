@@ -2,6 +2,7 @@ import { SECTOR_LABELS } from '@testnest/shared';
 import {
   BadgeCheck,
   BarChart3,
+  ClipboardList,
   Compass,
   LogOut,
   Plus,
@@ -95,6 +96,13 @@ export function SiteHeader() {
               >
                 <Sparkles className="h-4 w-4" />
                 Feed
+              </Link>
+              <Link
+                to="/tests"
+                className="hidden items-center gap-1.5 text-sm font-medium text-muted hover:text-ink sm:inline-flex"
+              >
+                <ClipboardList className="h-4 w-4" />
+                Tests
               </Link>
               <Link
                 to="/dashboard"

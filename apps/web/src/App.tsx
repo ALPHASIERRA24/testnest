@@ -1,8 +1,9 @@
 import { Route, Routes } from 'react-router-dom';
 import { AppProviders } from '@/app/providers';
 import { OnboardingGuard, RequireOnboardedIfSignedIn } from '@/app/RouteGuards';
-import { ExplorePage } from '@/pages/ExplorePage';
+import { CheckInPage } from '@/pages/CheckInPage';
 import { DashboardPage } from '@/pages/DashboardPage';
+import { ExplorePage } from '@/pages/ExplorePage';
 import { FeedPage } from '@/pages/FeedPage';
 import { HomePage } from '@/pages/HomePage';
 import { IdeaDetailPage } from '@/pages/IdeaDetailPage';
@@ -19,6 +20,7 @@ import { SettingsPage } from '@/pages/SettingsPage';
 import { SharedReportPage } from '@/pages/SharedReportPage';
 import { SignupPage } from '@/pages/SignupPage';
 import { TermsPage } from '@/pages/TermsPage';
+import { TestsPage } from '@/pages/TestsPage';
 import { VerifyEmailPage } from '@/pages/VerifyEmailPage';
 
 export function AppRoutes() {
@@ -91,6 +93,22 @@ export function AppRoutes() {
         element={
           <RequireOnboardedIfSignedIn requireLogin>
             <ReviewPage />
+          </RequireOnboardedIfSignedIn>
+        }
+      />
+      <Route
+        path="/ideas/:id/checkin/:n"
+        element={
+          <RequireOnboardedIfSignedIn requireLogin>
+            <CheckInPage />
+          </RequireOnboardedIfSignedIn>
+        }
+      />
+      <Route
+        path="/tests"
+        element={
+          <RequireOnboardedIfSignedIn requireLogin>
+            <TestsPage />
           </RequireOnboardedIfSignedIn>
         }
       />

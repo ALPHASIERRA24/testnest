@@ -42,6 +42,7 @@ import {
   fetchIdeaViewers,
   publishIdea,
 } from '@/features/ideas/api';
+import { fetchMyTests, joinPrototypeTest } from '@/features/checkins/api';
 import { ApiClientError } from '@/lib/api';
 
 export function IdeaDetailPage() {
@@ -49,9 +50,9 @@ export function IdeaDetailPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [actionError, setActionError] = useState<string | null>(null);
-  const [busyAction, setBusyAction] = useState<'publish' | 'close' | 'accept' | 'report' | null>(
-    null,
-  );
+  const [busyAction, setBusyAction] = useState<
+    'publish' | 'close' | 'accept' | 'report' | 'join' | null
+  >(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState('');
   const [reportNotice, setReportNotice] = useState<string | null>(null);
@@ -81,6 +82,30 @@ export function IdeaDetailPage() {
     queryFn: () => fetchIdeaFeedback(id),
     enabled: Boolean(idea && idea.status !== 'DRAFT'),
   });
+
+  const { data: myTestsData } = useQuery({
+    queryKey: ['me', 'tests'],
+    queryFn: fetchMyTests,
+    enabled: Boolean(user && idea && idea.track === 'PROTOTYPE' && idea.status !== 'DRAFT'),
+  });
+
+  const myParticipation = myTestsData?.participations.find((p) => p.ideaId === id) ?? null;
+
+  const handleJoinPrototype = async () => {
+    if (!idea) return;
+    setActionError(null);
+    setBusyAction('join');
+    try {
+      await joinPrototypeTest(idea.id);
+      await queryClient.invalidateQueries({ queryKey: ['me', 'tests'] });
+    } catch (err) {
+      setActionError(
+        err instanceof ApiClientError ? err.message : 'Unable to join prototype test.',
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  };
 
   const handleReportIdea = async () => {
     if (!idea) return;
@@ -342,6 +367,51 @@ export function IdeaDetailPage() {
                       {PROTOTYPE_BUTTON_LABELS[idea.prototypeType]}
                       <ExternalLink className="h-4 w-4" />
                     </a>
+                  </div>
+                )}
+
+                {idea.track === 'PROTOTYPE' && idea.status === 'LIVE' && user && !isFounder && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4">
+                    {myParticipation ? (
+                      <>
+                        <div className="text-sm">
+                          <p className="font-medium text-ink">
+                            Joined {idea.durationDays}-day prototype study
+                          </p>
+                          <p className="text-xs text-muted">
+                            {
+                              myParticipation.checkIns.filter((c) => c.status === 'COMPLETED')
+                                .length
+                            }{' '}
+                            of {myParticipation.checkIns.length} check-ins completed (Day 7, Day 14,
+                            Day {idea.durationDays})
+                          </p>
+                        </div>
+                        <Link
+                          to="/tests"
+                          className="inline-flex h-9 items-center rounded-lg border border-border bg-canvas px-3.5 text-sm font-medium text-ink hover:bg-surface"
+                        >
+                          Manage check-ins →
+                        </Link>
+                      </>
+                    ) : (
+                      <>
+                        <div className="text-sm">
+                          <p className="font-medium text-ink">Join the multi-week prototype test</p>
+                          <p className="text-xs text-muted">
+                            Get gentle Day 7, Day 14, and Day {idea.durationDays} check-in reminders
+                            and help shape the product.
+                          </p>
+                        </div>
+                        <Button
+                          size="sm"
+                          onClick={() => void handleJoinPrototype()}
+                          disabled={busyAction !== null}
+                        >
+                          {busyAction === 'join' ? 'Joining...' : 'Join prototype test'}
+                        </Button>
+                      </>
+                    )}
                   </div>
                 )}
 

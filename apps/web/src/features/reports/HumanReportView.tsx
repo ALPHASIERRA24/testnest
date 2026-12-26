@@ -227,6 +227,36 @@ export function HumanReportView({
         </Card>
       </div>
 
+      {/* Retention Funnel (Prototype track only) */}
+      {report.retention && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Prototype Retention Funnel</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {report.retention.startedCount === 0 ? (
+              <p className="text-sm text-muted">
+                No testers have joined this prototype test round yet.
+              </p>
+            ) : (
+              report.retention.steps.map((step) => (
+                <div key={step.key} className="space-y-1 text-sm">
+                  <div className="flex justify-between">
+                    <span className="font-medium text-ink">{step.label}</span>
+                    <span className="text-muted">
+                      {step.count} of {report.retention!.startedCount} ({step.pct}%)
+                    </span>
+                  </div>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-canvas">
+                    <div className="h-full bg-emerald-600" style={{ width: `${step.pct}%` }} />
+                  </div>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Top Helpful Quotes */}
       <Card>
         <CardHeader>

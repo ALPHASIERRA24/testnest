@@ -26,6 +26,12 @@ export async function getFounderDashboard(userId: string): Promise<FounderDashbo
           notifyAtLaunch: true,
         },
       },
+      participations: {
+        select: {
+          versionNumber: true,
+          status: true,
+        },
+      },
     },
   });
 
@@ -45,6 +51,11 @@ export async function getFounderDashboard(userId: string): Promise<FounderDashbo
     const veryDisappointedPct =
       roundReviews.length > 0 ? Math.round((veryCount / roundReviews.length) * 100) : null;
     const notifyAtLaunchCount = roundReviews.filter((r) => r.notifyAtLaunch).length;
+    const roundParticipations = idea.participations.filter(
+      (p) => p.versionNumber === idea.currentVersion,
+    );
+    const joinedTestsCount = roundParticipations.length;
+    const completedTestsCount = roundParticipations.filter((p) => p.status === 'COMPLETED').length;
 
     return {
       id: idea.id,
@@ -66,6 +77,7 @@ export async function getFounderDashboard(userId: string): Promise<FounderDashbo
         comments: idea._count.comments,
         veryDisappointedPct,
         notifyAtLaunchCount,
+        ...(idea.track === 'PROTOTYPE' ? { joinedTestsCount, completedTestsCount } : {}),
       },
     };
   });
@@ -116,7 +128,7 @@ async function loadIdeaReportData(
     throw new AppError(404, 'VERSION_NOT_FOUND', `Round ${versionNumber} was not found`);
   }
 
-  const [reactions, reviews] = await Promise.all([
+  const [reactions, reviews, participations] = await Promise.all([
     prisma.reaction.findMany({
       where: { ideaId: idea.id, versionNumber },
       select: { value: true },
@@ -149,6 +161,19 @@ async function loadIdeaReportData(
         },
       },
     }),
+    idea.track === 'PROTOTYPE'
+      ? prisma.testParticipation.findMany({
+          where: { ideaId: idea.id, versionNumber },
+          select: {
+            checkIns: {
+              select: {
+                number: true,
+                completedAt: true,
+              },
+            },
+          },
+        })
+      : Promise.resolve([]),
   ]);
 
   return buildHumanReport({
@@ -168,6 +193,7 @@ async function loadIdeaReportData(
     versionNumber,
     reactions: reactions.map((r) => r.value),
     reviews,
+    participations,
     shareLinks: Array.isArray(idea.shareLinks) ? idea.shareLinks : undefined,
     anonymize,
   });

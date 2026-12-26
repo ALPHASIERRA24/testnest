@@ -1,4 +1,4 @@
-import { Compass, Home, PlusCircle, Search, User } from 'lucide-react';
+import { ClipboardList, Compass, Home, PlusCircle, User } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth/useAuth';
 
@@ -10,7 +10,7 @@ export function MobileNav() {
     { to: '/', label: 'Home', icon: Home },
     { to: '/explore', label: 'Explore', icon: Compass },
     { to: '/ideas/new', label: 'Post', icon: PlusCircle },
-    { to: '/search?q=', label: 'Search', icon: Search },
+    { to: '/tests', label: 'Tests', icon: ClipboardList },
     {
       to: user?.username ? `/u/${user.username}` : '/login',
       label: user ? 'Profile' : 'Log in',

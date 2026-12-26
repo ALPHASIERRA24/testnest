@@ -76,11 +76,27 @@ export interface HumanReportData {
   commitmentSignals: {
     notifyAtLaunchCount: number;
   };
+  retention?: RetentionFunnel;
   shareLinks?: Array<{
     id: string;
     token: string;
     createdAt: string;
   }>;
+}
+
+export interface RetentionFunnelStep {
+  key: 'STARTED' | 'WEEK_1' | 'WEEK_2' | 'FINAL';
+  label: string;
+  count: number;
+  pct: number;
+}
+
+export interface RetentionFunnel {
+  startedCount: number;
+  week1CompletedCount: number;
+  week2CompletedCount: number;
+  finalCompletedCount: number;
+  steps: RetentionFunnelStep[];
 }
 
 export interface DashboardIdeaItem {
@@ -103,6 +119,8 @@ export interface DashboardIdeaItem {
     comments: number;
     veryDisappointedPct: number | null;
     notifyAtLaunchCount: number;
+    joinedTestsCount?: number;
+    completedTestsCount?: number;
   };
 }
 

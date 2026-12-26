@@ -1,4 +1,5 @@
 import { env } from './config/env.js';
+import { startJobQueue, stopJobQueue } from './jobs/boss.js';
 import { logger } from './lib/logger.js';
 import { prisma } from './lib/prisma.js';
 import { createApp } from './app.js';
@@ -7,10 +8,14 @@ const app = createApp();
 
 const server = app.listen(env.PORT, () => {
   logger.info({ port: env.PORT, env: env.NODE_ENV }, 'TestNest API listening');
+  void startJobQueue().catch((err) => {
+    logger.warn({ err }, 'pg-boss failed to start; background jobs paused');
+  });
 });
 
 async function shutdown(signal: string) {
   logger.info({ signal }, 'Shutting down TestNest API');
+  await stopJobQueue();
   server.close(async () => {
     await prisma.$disconnect();
     process.exit(0);

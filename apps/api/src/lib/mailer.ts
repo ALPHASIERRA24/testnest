@@ -90,3 +90,38 @@ export async function sendPasswordResetEmail(
     `,
   });
 }
+
+export async function sendCheckinReminderEmail(params: {
+  to: string;
+  name: string | null;
+  ideaId: string;
+  ideaTitle: string;
+  checkInNumber: number;
+  kind: 'DAY_BEFORE' | 'DUE_DAY';
+}): Promise<void> {
+  const checkinUrl = `${env.WEB_URL}/ideas/${encodeURIComponent(params.ideaId)}/checkin/${params.checkInNumber}`;
+  const greeting = params.name ? `Hi ${params.name},` : 'Hi there,';
+  const timingCopy =
+    params.kind === 'DAY_BEFORE'
+      ? `Check-in #${params.checkInNumber} for "${params.ideaTitle}" is due tomorrow.`
+      : `Check-in #${params.checkInNumber} for "${params.ideaTitle}" is due today.`;
+
+  await sendEmail({
+    to: params.to,
+    subject:
+      params.kind === 'DAY_BEFORE'
+        ? `Reminder: Check-in #${params.checkInNumber} tomorrow — ${params.ideaTitle}`
+        : `Action needed: Check-in #${params.checkInNumber} due today — ${params.ideaTitle}`,
+    actionUrl: checkinUrl,
+    html: `
+      <div style="font-family: sans-serif; line-height: 1.6; color: #121417;">
+        <h2>Prototype Check-in Reminder</h2>
+        <p>${greeting}</p>
+        <p>${timingCopy}</p>
+        <p>Take 1 minute to share whether you used the prototype this week and what should be fixed first.</p>
+        <p><a href="${checkinUrl}" style="display:inline-block;padding:10px 18px;background:#2448C8;color:#fff;text-decoration:none;border-radius:8px;">Complete Check-in #${params.checkInNumber}</a></p>
+        <p style="font-size:13px;color:#5C626E;">Or open this link: ${checkinUrl}</p>
+      </div>
+    `,
+  });
+}
