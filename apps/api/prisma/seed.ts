@@ -340,6 +340,106 @@ export async function runSeed(db: PrismaClient = prisma) {
 
   await computeMatchesForIdea(idea.id);
 
+  await db.aiSummary.upsert({
+    where: {
+      ideaId_versionNumber: {
+        ideaId: idea.id,
+        versionNumber: 1,
+      },
+    },
+    update: {},
+    create: {
+      ideaId: idea.id,
+      versionNumber: 1,
+      content: {
+        topLikes: [
+          'Recurring flat expense automation removes monthly WhatsApp reminders.',
+          'One-tap monthly UPI settlement fits Indian roommate workflows.',
+          'Feels cleaner than generic trip splitters for rent, Wi-Fi, and maid bills.',
+        ],
+        topWorries: [
+          'Every flatmate must join early without friction on day one.',
+          'Auto-parsing UPI/SMS alerts needs strict privacy guardrails.',
+          'Migrating existing Splitwise balances into a flat circle must be effortless.',
+        ],
+        topFeatureWishes: [
+          'Pay via UPI web link for roommates who have not installed the app.',
+          'CSV or screenshot import from existing Splitwise groups.',
+          'Auto-reminder scheduling on salary day (1st–5th of the month).',
+        ],
+        whatToFixFirst: [
+          'Let roommates settle split requests via a lightweight UPI link without mandatory signup.',
+          'Add clear privacy controls explaining what transaction text stays on-device.',
+          'Include a 60-second Splitwise balance import flow during flat circle creation.',
+        ],
+        reviewCountUsed: 4,
+      },
+    },
+  });
+
+  const existingAiReport = await db.aiReport.findFirst({
+    where: { ideaId: idea.id, status: 'DONE' },
+  });
+  if (!existingAiReport) {
+    await db.aiReport.create({
+      data: {
+        ideaId: idea.id,
+        status: 'DONE',
+        sources: [
+          {
+            title: 'NPCI UPI Product Statistics',
+            url: 'https://www.npci.org.in/what-we-do/upi/product-statistics',
+            snippet: 'Monthly UPI transaction volumes and P2P adoption metrics across India.',
+          },
+          {
+            title: 'Splitwise Pricing & Free Tier Limits Overview',
+            url: 'https://www.splitwise.com/pro',
+            snippet: 'Splitwise introduced daily expense caps for non-Pro users globally.',
+          },
+        ],
+        content: {
+          disclaimer:
+            'AI estimate based on public web sources. Treat it as a starting point; the human report is the real signal.',
+          suggestedPositioning:
+            'Position KhataSplit as the UPI-native replacement for Splitwise built exclusively for recurring flatmate bills — settle once on salary day via UPI link with zero daily entry caps.',
+          competitors: [
+            {
+              name: 'Splitwise',
+              summary:
+                'Dominant global expense tracker, now gating unlimited daily entries behind a paid subscription tier.',
+              sourceUrl: 'https://www.splitwise.com/pro',
+            },
+          ],
+          marketTrends: [
+            {
+              finding:
+                'UPI continues rapid P2P adoption among urban Indian renters who already settle rent and utilities over instant bank transfers.',
+              sourceUrl: 'https://www.npci.org.in/what-we-do/upi/product-statistics',
+            },
+            {
+              finding:
+                'Exact metro flatmate-circle churn rate for Indian shared housing apps. (No reliable source found)',
+              sourceUrl: null,
+            },
+          ],
+          pricingBenchmarks: [
+            {
+              insight:
+                'Global split-expense tools charge monthly subscriptions, creating resistance among cost-sensitive Indian students and early-career roommates.',
+              sourceUrl: 'https://www.splitwise.com/pro',
+            },
+          ],
+          keyRisks: [
+            {
+              risk: 'Roommate network effect: if even one flatmate refuses another app, the group reverts to WhatsApp + GPay.',
+              sourceUrl: null,
+            },
+          ],
+        },
+      },
+    });
+  }
+
   // Seed a PROTOTYPE track idea so check-ins, /tests, and Retention Funnel work out of the box
   const protoJoinedAt = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000);
   const protoDayMs = 24 * 60 * 60 * 1000;

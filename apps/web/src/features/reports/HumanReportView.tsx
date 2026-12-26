@@ -14,7 +14,9 @@ import {
   Link2,
   Printer,
   Quote,
+  RefreshCw,
   Shield,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -29,7 +31,10 @@ interface HumanReportViewProps {
   onSelectVersion?: (version: number) => void;
   onCreateShareLink?: () => Promise<void>;
   onRevokeShareLink?: (id: string) => Promise<void>;
+  onGenerateAiSummary?: () => Promise<void>;
   shareBusy?: boolean;
+  summaryBusy?: boolean;
+  summaryError?: string | null;
 }
 
 const DIMENSION_LABELS: Record<'lifeStage' | 'profession' | 'ageGroup', string> = {
@@ -44,7 +49,10 @@ export function HumanReportView({
   onSelectVersion,
   onCreateShareLink,
   onRevokeShareLink,
+  onGenerateAiSummary,
   shareBusy = false,
+  summaryBusy = false,
+  summaryError = null,
 }: HumanReportViewProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -252,6 +260,96 @@ export function HumanReportView({
                   </div>
                 </div>
               ))
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* AI Synthesis of Tester Reviews */}
+      {(report.aiSummary || (!isPublicShare && onGenerateAiSummary)) && (
+        <Card className="overflow-hidden">
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 border-b border-border/80 bg-canvas/40 pb-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-accent" />
+                <CardTitle>AI Feedback Synthesis</CardTitle>
+              </div>
+              <p className="text-xs text-muted">
+                {report.aiSummary
+                  ? `Distilled strictly from ${report.aiSummary.content.reviewCountUsed} verified tester reviews · ${new Date(report.aiSummary.generatedAt).toLocaleDateString()}`
+                  : 'Distills submitted tester reviews into themes, doubts, wishes, and first fixes.'}
+              </p>
+            </div>
+
+            {!isPublicShare && onGenerateAiSummary && (
+              <Button
+                size="sm"
+                variant={report.aiSummary ? 'outline' : 'default'}
+                disabled={summaryBusy || headline.totalReviews === 0}
+                onClick={() => void onGenerateAiSummary()}
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${summaryBusy ? 'animate-spin' : ''}`} />
+                {summaryBusy
+                  ? 'Synthesizing...'
+                  : report.aiSummary
+                    ? 'Refresh synthesis'
+                    : 'Generate AI summary'}
+              </Button>
+            )}
+          </CardHeader>
+
+          <CardContent className="pt-5">
+            {summaryError && (
+              <div className="mb-4 rounded-lg border border-border bg-canvas px-4 py-3 text-xs text-muted">
+                {summaryError}
+              </div>
+            )}
+
+            {!report.aiSummary ? (
+              <p className="text-sm text-muted">
+                {headline.totalReviews === 0
+                  ? 'Collect at least one structured review first to synthesize feedback themes.'
+                  : 'Click "Generate AI summary" to organize tester quotes into top likes, worries, feature wishes, and priority fixes.'}
+              </p>
+            ) : (
+              <div className="grid gap-6 md:grid-cols-2">
+                {[
+                  {
+                    title: 'What Resonates (Top Likes)',
+                    items: report.aiSummary.content.topLikes,
+                    accentClass: 'border-emerald-600/50',
+                  },
+                  {
+                    title: 'Key Doubts & Worries',
+                    items: report.aiSummary.content.topWorries,
+                    accentClass: 'border-amber-600/50',
+                  },
+                  {
+                    title: 'Feature Wishes',
+                    items: report.aiSummary.content.topFeatureWishes,
+                    accentClass: 'border-accent/50',
+                  },
+                  {
+                    title: 'What To Fix First',
+                    items: report.aiSummary.content.whatToFixFirst,
+                    accentClass: 'border-ink/40',
+                  },
+                ].map((col) => (
+                  <div key={col.title} className={`border-l-2 ${col.accentClass} pl-4 space-y-2`}>
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">
+                      {col.title}
+                    </h3>
+                    <ul className="space-y-1.5 text-sm leading-relaxed text-ink">
+                      {col.items.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-muted" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
             )}
           </CardContent>
         </Card>

@@ -1,4 +1,5 @@
 import type {
+  AiReportStatus,
   DisappointmentLevel,
   IdeaStage,
   IdeaStatus,
@@ -77,11 +78,63 @@ export interface HumanReportData {
     notifyAtLaunchCount: number;
   };
   retention?: RetentionFunnel;
+  aiSummary?: AiFeedbackSummaryRecord | null;
   shareLinks?: Array<{
     id: string;
     token: string;
     createdAt: string;
   }>;
+}
+
+export interface AiFeedbackSummaryContent {
+  topLikes: string[];
+  topWorries: string[];
+  topFeatureWishes: string[];
+  whatToFixFirst: string[];
+  reviewCountUsed: number;
+}
+
+export interface AiFeedbackSummaryRecord {
+  content: AiFeedbackSummaryContent;
+  generatedAt: string;
+}
+
+export interface AiResearchSource {
+  title: string;
+  url: string;
+  snippet?: string;
+}
+
+export interface AiResearchReportContent {
+  disclaimer: string;
+  competitors: Array<{ name: string; summary: string; sourceUrl: string }>;
+  marketTrends: Array<{ finding: string; sourceUrl: string | null }>;
+  pricingBenchmarks: Array<{ insight: string; sourceUrl: string | null }>;
+  keyRisks: Array<{ risk: string; sourceUrl: string | null }>;
+  suggestedPositioning: string;
+}
+
+export interface AiResearchReportRecord {
+  id: string;
+  ideaId: string;
+  status: AiReportStatus;
+  content: AiResearchReportContent | null;
+  sources: AiResearchSource[];
+  errorMessage: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AiFeatureConfigStatus {
+  aiConfigured: boolean;
+  searchConfigured: boolean;
+  dailyLimit: number;
+  reportsUsedToday: number;
+}
+
+export interface AiResearchStateResponse {
+  latestReport: AiResearchReportRecord | null;
+  config: AiFeatureConfigStatus;
 }
 
 export interface RetentionFunnelStep {

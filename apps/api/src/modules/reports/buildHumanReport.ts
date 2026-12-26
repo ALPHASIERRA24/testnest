@@ -5,6 +5,7 @@ import {
   PAY_BAND_LABELS,
   PROFESSION_LABELS,
   type AgeGroup,
+  type AiFeedbackSummaryRecord,
   type DisappointmentLevel,
   type HumanReportData,
   type HumanReportQuote,
@@ -191,10 +192,20 @@ export function buildHumanReport(params: {
   reactions: ReactionValue[];
   reviews: ReportReviewInput[];
   participations?: ReportParticipationInput[];
+  aiSummary?: AiFeedbackSummaryRecord | null;
   shareLinks?: Array<{ id: string; token: string; createdAt: Date }>;
   anonymize: boolean;
 }): HumanReportData {
-  const { idea, versionNumber, reactions, reviews, participations, shareLinks, anonymize } = params;
+  const {
+    idea,
+    versionNumber,
+    reactions,
+    reviews,
+    participations,
+    aiSummary,
+    shareLinks,
+    anonymize,
+  } = params;
   const totalReviews = reviews.length;
   const veryCount = reviews.filter((r) => r.disappointment === 'VERY_DISAPPOINTED').length;
   const somewhatCount = reviews.filter((r) => r.disappointment === 'SOMEWHAT_DISAPPOINTED').length;
@@ -296,6 +307,7 @@ export function buildHumanReport(params: {
     ...(idea.track === 'PROTOTYPE'
       ? { retention: buildRetentionFunnel(participations ?? []) }
       : {}),
+    ...(aiSummary ? { aiSummary } : {}),
     ...(anonymize || !shareLinks
       ? {}
       : {

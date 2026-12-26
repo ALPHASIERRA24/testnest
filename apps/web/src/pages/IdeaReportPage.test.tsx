@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ModeProvider } from '@/features/users/ModeProvider';
@@ -10,9 +10,70 @@ describe('IdeaReportPage', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders Sean Ellis 40% benchmark, charts, top quotes, and segments', async () => {
+  it('renders Sean Ellis 40% benchmark, charts, top quotes, AI summary, and AI research tab', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
       const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('/api/v1/ideas/seed_idea_1/ai-report')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              latestReport: {
+                id: 'ai_rep_1',
+                ideaId: 'seed_idea_1',
+                status: 'DONE',
+                errorMessage: null,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                sources: [
+                  {
+                    title: 'Splitwise Pro',
+                    url: 'https://www.splitwise.com/pro',
+                  },
+                ],
+                content: {
+                  disclaimer:
+                    'AI estimate based on public web sources. Treat it as a starting point; the human report is the real signal.',
+                  suggestedPositioning:
+                    'UPI-native recurring flatmate circles without daily expense caps.',
+                  competitors: [
+                    {
+                      name: 'Splitwise',
+                      summary: 'Popular expense tracker with paid daily caps.',
+                      sourceUrl: 'https://www.splitwise.com/pro',
+                    },
+                  ],
+                  marketTrends: [
+                    {
+                      finding: 'Metro flatmate retention trend (No reliable source found)',
+                      sourceUrl: null,
+                    },
+                  ],
+                  pricingBenchmarks: [
+                    {
+                      insight: 'Global subscription model faces Indian price sensitivity.',
+                      sourceUrl: 'https://www.splitwise.com/pro',
+                    },
+                  ],
+                  keyRisks: [
+                    {
+                      risk: 'Multi-user circle adoption required on day one.',
+                      sourceUrl: null,
+                    },
+                  ],
+                },
+              },
+              config: {
+                aiConfigured: true,
+                searchConfigured: true,
+                dailyLimit: 3,
+                reportsUsedToday: 1,
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
+
       if (url.includes('/api/v1/ideas/seed_idea_1/report')) {
         return Promise.resolve(
           new Response(
@@ -50,6 +111,16 @@ describe('IdeaReportPage', () => {
                   { band: 'INR_500_1999', label: '₹500–1,999', count: 0, pct: 0 },
                   { band: 'INR_2000_PLUS', label: '₹2,000+', count: 0, pct: 0 },
                 ],
+                aiSummary: {
+                  generatedAt: new Date().toISOString(),
+                  content: {
+                    topLikes: ['Saves 40 minutes of spreadsheet math every month.'],
+                    topWorries: ['Needs easy onboarding for roommates.'],
+                    topFeatureWishes: ['One-click Splitwise import.'],
+                    whatToFixFirst: ['Support web UPI settle links.'],
+                    reviewCountUsed: 4,
+                  },
+                },
                 topQuotes: [
                   {
                     id: 'r1',
@@ -114,7 +185,21 @@ describe('IdeaReportPage', () => {
     expect(pctMatches.length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/40% PMF benchmark/i)).toBeInTheDocument();
     expect(screen.getByText(/Reaction Split \(4\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/AI Feedback Synthesis/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Saves 40 minutes of spreadsheet math every month\./i),
+    ).toBeInTheDocument();
     expect(screen.getByText(/One-tap monthly settlement\./i)).toBeInTheDocument();
     expect(screen.getByText('25–34')).toBeInTheDocument();
+
+    // Switch to AI research tab and verify disclaimer + grounded competitor + source fallback
+    fireEvent.click(screen.getByRole('tab', { name: /AI research/i }));
+    expect(
+      await screen.findByText(
+        /AI estimate based on public web sources\. Treat it as a starting point; the human report is the real signal\./i,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Splitwise')).toBeInTheDocument();
+    expect(screen.getAllByText('No reliable source found').length).toBeGreaterThanOrEqual(1);
   });
 });

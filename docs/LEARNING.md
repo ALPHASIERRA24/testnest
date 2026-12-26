@@ -25,7 +25,7 @@ When someone uses TestNest:
 | **M6**    | Quick reactions, structured reviews, anti-spam rules, comments & mentions                | [M6 — Feedback, Reviews & Discussion](./milestones/M6-feedback-discussion.md)        |
 | **M7**    | Founder dashboard, human report charts, segment privacy, shareable link                  | [M7 — Founder Dashboard & Human Report](./milestones/M7-dashboard-human-report.md)   |
 | **M8**    | Prototype test joining, check-ins (Day 7/14/Final), `pg-boss` reminders, retention       | [M8 — Prototype Check-ins & Retention Funnel](./milestones/M8-prototype-checkins.md) |
-| **M9**    | `AiService` + `SearchService`, AI feedback summary, sourced AI research report           | _Coming after M9 completes_                                                          |
+| **M9**    | `AiService` + `SearchService`, AI feedback summary, sourced AI research report           | [M9 — AI Summary & Sourced Market Research](./milestones/M9-ai-features.md)          |
 | **M10**   | Idea rounds (`v1`, `v2`), round comparison, iteration updates & notifications            | _Coming after M10 completes_                                                         |
 | **M11**   | Notifications, follows, streaks, Idea of the Day, badges, reputation, leaderboards       | _Coming after M11 completes_                                                         |
 | **M12**   | Credits ledger, Razorpay test payments + webhooks, auto-refunds, investor flow           | _Coming after M12 completes_                                                         |

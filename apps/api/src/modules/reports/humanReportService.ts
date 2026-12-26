@@ -1,4 +1,9 @@
-import type { AuthUser, FounderDashboardResponse, HumanReportData } from '@testnest/shared';
+import type {
+  AiFeedbackSummaryContent,
+  AuthUser,
+  FounderDashboardResponse,
+  HumanReportData,
+} from '@testnest/shared';
 import { generateOpaqueToken } from '../../lib/jwt.js';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../middleware/errorHandler.js';
@@ -128,7 +133,7 @@ async function loadIdeaReportData(
     throw new AppError(404, 'VERSION_NOT_FOUND', `Round ${versionNumber} was not found`);
   }
 
-  const [reactions, reviews, participations] = await Promise.all([
+  const [reactions, reviews, participations, aiSummaryRow] = await Promise.all([
     prisma.reaction.findMany({
       where: { ideaId: idea.id, versionNumber },
       select: { value: true },
@@ -174,6 +179,14 @@ async function loadIdeaReportData(
           },
         })
       : Promise.resolve([]),
+    prisma.aiSummary.findUnique({
+      where: {
+        ideaId_versionNumber: {
+          ideaId: idea.id,
+          versionNumber,
+        },
+      },
+    }),
   ]);
 
   return buildHumanReport({
@@ -194,6 +207,12 @@ async function loadIdeaReportData(
     reactions: reactions.map((r) => r.value),
     reviews,
     participations,
+    aiSummary: aiSummaryRow
+      ? {
+          content: aiSummaryRow.content as unknown as AiFeedbackSummaryContent,
+          generatedAt: aiSummaryRow.generatedAt.toISOString(),
+        }
+      : null,
     shareLinks: Array.isArray(idea.shareLinks) ? idea.shareLinks : undefined,
     anonymize,
   });
