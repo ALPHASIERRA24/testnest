@@ -105,7 +105,7 @@ export async function processAiResearchReportJob(
       sources,
     });
 
-    await prisma.aiReport.update({
+    await prisma.aiReport.updateMany({
       where: { id: report.id },
       data: {
         status: 'DONE',
@@ -117,7 +117,7 @@ export async function processAiResearchReportJob(
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unable to complete AI research report';
     logger.warn({ err, reportId: report.id }, 'AI research report job failed');
-    await prisma.aiReport.update({
+    await prisma.aiReport.updateMany({
       where: { id: report.id },
       data: {
         status: 'FAILED',

@@ -7,3 +7,4 @@ export * from './schemas/ideas.js';
 export * from './schemas/feedback.js';
 export * from './schemas/checkins.js';
 export * from './schemas/reports.js';
+export * from './schemas/launchPack.js';

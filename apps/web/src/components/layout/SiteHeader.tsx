@@ -1,13 +1,16 @@
+import { useQuery } from '@tanstack/react-query';
 import { SECTOR_LABELS } from '@testnest/shared';
 import {
   BadgeCheck,
   BarChart3,
+  Bell,
   ClipboardList,
   Compass,
   LogOut,
   Plus,
   Search,
   Settings,
+  Shield,
   Sparkles,
   User as UserIcon,
 } from 'lucide-react';
@@ -18,12 +21,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/features/auth/useAuth';
 import { searchPlatform, type SearchResponse } from '@/features/ideas/api';
+import { fetchNotifications } from '@/features/launch/api';
 import { useAppMode } from '@/features/users/useMode';
 
 export function SiteHeader() {
   const navigate = useNavigate();
   const { user, logout, isLoggingOut } = useAuth();
   const { mode, setMode, canSwitch } = useAppMode();
+
+  const { data: notifData } = useQuery({
+    queryKey: ['notifications'],
+    queryFn: fetchNotifications,
+    enabled: Boolean(user && user.onboardingCompleted),
+    refetchInterval: 60000,
+  });
+  const unreadCount = notifData?.unreadCount ?? 0;
 
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResponse | null>(null);
@@ -240,13 +252,36 @@ export function SiteHeader() {
               </div>
 
               {user.onboardingCompleted && (
-                <Link
-                  to="/settings"
-                  aria-label="Settings"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-sm font-medium text-ink hover:bg-canvas"
-                >
-                  <Settings className="h-4 w-4" />
-                </Link>
+                <>
+                  <Link
+                    to="/notifications"
+                    aria-label="Notifications"
+                    className="relative inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-sm font-medium text-ink hover:bg-canvas"
+                  >
+                    <Bell className="h-4 w-4" />
+                    {unreadCount > 0 && (
+                      <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-white">
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </span>
+                    )}
+                  </Link>
+                  {user.isAdmin && (
+                    <Link
+                      to="/admin"
+                      aria-label="Admin moderation"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-sm font-medium text-ink hover:bg-canvas"
+                    >
+                      <Shield className="h-4 w-4 text-accent" />
+                    </Link>
+                  )}
+                  <Link
+                    to="/settings"
+                    aria-label="Settings"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-sm font-medium text-ink hover:bg-canvas"
+                  >
+                    <Settings className="h-4 w-4" />
+                  </Link>
+                </>
               )}
 
               <Button

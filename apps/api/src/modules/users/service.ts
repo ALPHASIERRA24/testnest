@@ -364,3 +364,137 @@ export async function getPublicProfile(
     isFollowing,
   };
 }
+
+export async function exportMyData(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      emailVerified: true,
+      username: true,
+      name: true,
+      role: true,
+      linkedinVerified: true,
+      reputation: true,
+      reputationTier: true,
+      consentAt: true,
+      notificationPrefs: true,
+      createdAt: true,
+      deletedAt: true,
+      profile: { select: PROFILE_SELECT },
+      ideas: {
+        select: {
+          id: true,
+          title: true,
+          pitch: true,
+          category: true,
+          stage: true,
+          track: true,
+          status: true,
+          visibility: true,
+          createdAt: true,
+        },
+      },
+      reviews: {
+        select: {
+          id: true,
+          ideaId: true,
+          versionNumber: true,
+          problemSolved: true,
+          payBand: true,
+          worry: true,
+          disappointment: true,
+          mainBenefit: true,
+          notifyAtLaunch: true,
+          createdAt: true,
+        },
+      },
+      comments: {
+        select: {
+          id: true,
+          ideaId: true,
+          body: true,
+          status: true,
+          createdAt: true,
+        },
+      },
+      testParticipations: {
+        select: {
+          id: true,
+          ideaId: true,
+          versionNumber: true,
+          status: true,
+          joinedAt: true,
+          checkIns: {
+            select: {
+              number: true,
+              dueAt: true,
+              completedAt: true,
+              usedThisWeek: true,
+              frequency: true,
+              disappointment: true,
+              whatChanged: true,
+              fixFirst: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!user || user.deletedAt) {
+    throw new AppError(404, 'USER_NOT_FOUND', 'User not found');
+  }
+
+  const { deletedAt: _deletedAt, ...safeUser } = user;
+  return {
+    exportedAt: new Date().toISOString(),
+    account: safeUser,
+  };
+}
+
+export async function deleteMyAccount(userId: string) {
+  const existing = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, deletedAt: true },
+  });
+
+  if (!existing || existing.deletedAt) {
+    throw new AppError(404, 'USER_NOT_FOUND', 'User not found');
+  }
+
+  const now = new Date();
+
+  await prisma.$transaction(async (tx) => {
+    await tx.profile.deleteMany({ where: { userId } });
+    await tx.account.deleteMany({ where: { userId } });
+    await tx.refreshToken.deleteMany({ where: { userId } });
+    await tx.emailToken.deleteMany({ where: { userId } });
+    await tx.notification.deleteMany({ where: { userId } });
+    await tx.ideaMatch.deleteMany({ where: { testerId: userId } });
+    await tx.ideaView.deleteMany({ where: { userId } });
+    await tx.confidentialityAcceptance.deleteMany({ where: { userId } });
+    await tx.follow.deleteMany({
+      where: { OR: [{ followerId: userId }, { followingId: userId }] },
+    });
+
+    await tx.user.update({
+      where: { id: userId },
+      data: {
+        email: `deleted+${userId}@deleted.testnest.local`,
+        emailVerified: false,
+        passwordHash: null,
+        username: null,
+        name: 'Deleted User',
+        avatarUrl: null,
+        linkedinVerified: false,
+        onboardingCompleted: false,
+        notificationPrefs: {},
+        deletedAt: now,
+      },
+    });
+  });
+
+  return { deleted: true };
+}

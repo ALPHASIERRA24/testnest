@@ -6,6 +6,8 @@ import { validateBody } from '../../middleware/validate.js';
 import {
   checkUsernameController,
   completeOnboardingController,
+  deleteMyAccountController,
+  exportMyDataController,
   getMyProfileController,
   getPublicProfileController,
   updateMyProfileController,
@@ -31,3 +33,5 @@ meRouter.put(
   validateBody(updateProfileSchema),
   updateMyProfileController,
 );
+meRouter.get('/export', requireAuth, exportMyDataController);
+meRouter.delete('/', requireAuth, writeRateLimiter, deleteMyAccountController);

@@ -6,14 +6,16 @@ import {
   type UpdateProfileInput,
   type UserRole,
 } from '@testnest/shared';
+import { Download, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AUTH_QUERY_KEY } from '@/features/auth/useAuth';
+import { deleteMyAccount, exportMyData } from '@/features/launch/api';
 import { fetchMyProfile, updateMyProfile } from '@/features/users/api';
 import {
   ProfileMatchingFields,
@@ -28,6 +30,7 @@ const ROLE_LABELS: Record<UserRole, string> = {
 };
 
 export function SettingsPage() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data, isLoading, isError } = useQuery({
     queryKey: ['me', 'profile'],
@@ -62,6 +65,53 @@ export function SettingsPage() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleting, setDeleting] = useState(false);
+
+  const handleExportData = async () => {
+    setErrorMessage(null);
+    setExporting(true);
+    try {
+      const payload = await exportMyData();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'testnest-my-data.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatusMessage('Personal data export downloaded.');
+    } catch (err) {
+      setErrorMessage(
+        err instanceof ApiClientError ? err.message : 'Unable to export personal data.',
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (deleteConfirmText.trim() !== 'DELETE') {
+      setErrorMessage('Type DELETE to confirm permanent account deletion.');
+      return;
+    }
+    setErrorMessage(null);
+    setDeleting(true);
+    try {
+      await deleteMyAccount();
+      queryClient.setQueryData(AUTH_QUERY_KEY, null);
+      queryClient.clear();
+      navigate('/');
+    } catch (err) {
+      setErrorMessage(
+        err instanceof ApiClientError ? err.message : 'Unable to delete account right now.',
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   useEffect(() => {
     if (!data) return;
@@ -301,6 +351,68 @@ export function SettingsPage() {
               </Button>
             </div>
           </form>
+        )}
+
+        {data && (
+          <Card className="mt-8">
+            <CardHeader>
+              <CardTitle>Privacy &amp; Your Data (India DPDP)</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              <p className="text-muted">
+                Your profile attributes are used strictly for audience matching and aggregated
+                segment reports. Download a machine-readable JSON copy of your data anytime, or
+                permanently delete your personal details.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void handleExportData()}
+                  disabled={exporting}
+                >
+                  <Download className="h-4 w-4" />
+                  {exporting ? 'Preparing JSON...' : 'Download my data (JSON)'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setDeleteOpen((v) => !v)}
+                  className="text-red-700 hover:bg-red-50"
+                >
+                  <Trash2 className="h-4 w-4" /> Delete my account
+                </Button>
+              </div>
+
+              {deleteOpen && (
+                <div className="space-y-3 rounded-lg border border-red-200 bg-red-50/60 p-4">
+                  <p className="text-xs text-red-900">
+                    This permanently deletes your personal profile, login credentials, matches, and
+                    notifications while preserving anonymized reviews in aggregate reports. Type{' '}
+                    <strong>DELETE</strong> below to confirm.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Input
+                      value={deleteConfirmText}
+                      onChange={(e) => setDeleteConfirmText(e.target.value)}
+                      placeholder="Type DELETE"
+                      className="max-w-xs bg-surface"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={deleting}
+                      onClick={() => void handleDeleteAccount()}
+                      className="border-red-300 bg-red-700 text-white hover:bg-red-800"
+                    >
+                      {deleting ? 'Deleting...' : 'Confirm permanent deletion'}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         )}
       </main>
     </div>

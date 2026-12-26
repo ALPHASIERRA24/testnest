@@ -48,8 +48,11 @@ describe('HomePage', () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.getByText('TestNest')).toBeInTheDocument();
-    expect(screen.getByText('Where ideas get tested before they fly.')).toBeInTheDocument();
-    expect(await screen.findByText('Connected')).toBeInTheDocument();
+    expect(screen.getAllByText('TestNest').length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getByText(/Know if your startup will work before you build it\./i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Live Report Specimen/i)).toBeInTheDocument();
+    expect(await screen.findByText('API Connected')).toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import 'dotenv/config';
+import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
 import { CREDITS } from '@testnest/shared';
 import { computeMatchesForIdea } from '../src/modules/matching/service.js';
@@ -7,6 +8,7 @@ import { computeMatchesForIdea } from '../src/modules/matching/service.js';
 const prisma = new PrismaClient();
 
 export async function runSeed(db: PrismaClient = prisma) {
+  const demoPasswordHash = await bcrypt.hash('TestNestDemo123!', 10);
   const badges = [
     {
       code: 'FIRST_10_REVIEWS',
@@ -40,11 +42,12 @@ export async function runSeed(db: PrismaClient = prisma) {
 
   const founder = await db.user.upsert({
     where: { email: 'founder@testnest.dev' },
-    update: {},
+    update: { passwordHash: demoPasswordHash },
     create: {
       id: 'seed_founder_1',
       email: 'founder@testnest.dev',
       emailVerified: true,
+      passwordHash: demoPasswordHash,
       username: 'demo_founder',
       name: 'Aarav Mehta',
       role: 'FOUNDER',
@@ -73,11 +76,12 @@ export async function runSeed(db: PrismaClient = prisma) {
 
   const tester = await db.user.upsert({
     where: { email: 'tester@testnest.dev' },
-    update: {},
+    update: { passwordHash: demoPasswordHash },
     create: {
       id: 'seed_tester_1',
       email: 'tester@testnest.dev',
       emailVerified: true,
+      passwordHash: demoPasswordHash,
       username: 'demo_tester',
       name: 'Priya Nair',
       role: 'TESTER',
@@ -99,6 +103,35 @@ export async function runSeed(db: PrismaClient = prisma) {
         create: {
           amount: CREDITS.SIGNUP_BONUS,
           reason: 'SIGNUP_BONUS',
+        },
+      },
+    },
+  });
+
+  await db.user.upsert({
+    where: { email: 'admin@testnest.dev' },
+    update: { passwordHash: demoPasswordHash, isAdmin: true },
+    create: {
+      id: 'seed_admin_1',
+      email: 'admin@testnest.dev',
+      emailVerified: true,
+      passwordHash: demoPasswordHash,
+      username: 'demo_admin',
+      name: 'TestNest Moderator',
+      role: 'BOTH',
+      isAdmin: true,
+      onboardingCompleted: true,
+      consentAt: new Date(),
+      profile: {
+        create: {
+          ageGroup: 'AGE_25_34',
+          city: 'Mumbai',
+          state: 'Maharashtra',
+          profession: 'SOFTWARE_IT',
+          lifeStage: 'WORKING_PROFESSIONAL',
+          interests: ['FINTECH', 'SAAS'],
+          problems: ['SAFETY', 'PRODUCTIVITY'],
+          bio: 'Platform moderation & community safety.',
         },
       },
     },

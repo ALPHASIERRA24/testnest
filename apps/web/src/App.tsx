@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import { AppProviders } from '@/app/providers';
 import { OnboardingGuard, RequireOnboardedIfSignedIn } from '@/app/RouteGuards';
+import { AdminPage } from '@/pages/AdminPage';
 import { CheckInPage } from '@/pages/CheckInPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { ExplorePage } from '@/pages/ExplorePage';
@@ -10,6 +11,7 @@ import { IdeaDetailPage } from '@/pages/IdeaDetailPage';
 import { IdeaEditorPage } from '@/pages/IdeaEditorPage';
 import { IdeaReportPage } from '@/pages/IdeaReportPage';
 import { LoginPage } from '@/pages/LoginPage';
+import { NotificationsPage } from '@/pages/NotificationsPage';
 import { OnboardingPage } from '@/pages/OnboardingPage';
 import { PrivacyPage } from '@/pages/PrivacyPage';
 import { PublicProfilePage } from '@/pages/PublicProfilePage';
@@ -109,6 +111,22 @@ export function AppRoutes() {
         element={
           <RequireOnboardedIfSignedIn requireLogin>
             <TestsPage />
+          </RequireOnboardedIfSignedIn>
+        }
+      />
+      <Route
+        path="/notifications"
+        element={
+          <RequireOnboardedIfSignedIn requireLogin>
+            <NotificationsPage />
+          </RequireOnboardedIfSignedIn>
+        }
+      />
+      <Route
+        path="/admin"
+        element={
+          <RequireOnboardedIfSignedIn requireLogin>
+            <AdminPage />
           </RequireOnboardedIfSignedIn>
         }
       />

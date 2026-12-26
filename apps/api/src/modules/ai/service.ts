@@ -7,6 +7,7 @@ import type {
   AiResearchStateResponse,
   AuthUser,
 } from '@testnest/shared';
+import { env } from '../../config/env.js';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { enqueueAiResearchReport } from '../../jobs/boss.js';
@@ -232,8 +233,8 @@ export async function requestIdeaAiResearchReport(
   }
 
   const enqueued = await enqueueAiResearchReport(created.id);
-  if (!enqueued) {
-    // Fallback when pg-boss daemon isn't running (e.g. test/serverless mode): execute async in background
+  if (!enqueued && env.NODE_ENV !== 'test') {
+    // Fallback when pg-boss daemon isn't running (non-test environments): execute async in background
     void processAiResearchReportJob(created.id);
   }
 
