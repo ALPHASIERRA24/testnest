@@ -140,14 +140,17 @@ describe('Users & Onboarding (/api/v1/users, /api/v1/me)', () => {
     expect(updateProfile.body.profile.city).toBe('Bengaluru');
     expect(updateProfile.body.notificationPrefs.emailDigest).toBe('DAILY');
 
-    // Public profile never leaks email
-    const publicRes = await request(app).get(`/api/v1/users/${username1}`);
+    // Profile requires auth and never leaks email
+    const anonProfileRes = await request(app).get(`/api/v1/users/${username1}`);
+    expect(anonProfileRes.status).toBe(401);
+
+    const publicRes = await agent1.get(`/api/v1/users/${username1}`);
     expect(publicRes.status).toBe(200);
     expect(publicRes.body.profile.username).toBe(username1);
     expect(publicRes.body.profile.email).toBeUndefined();
     expect(publicRes.body.profile.profile.city).toBe('Bengaluru');
 
-    const missingRes = await request(app).get('/api/v1/users/nobody_here_xyz');
+    const missingRes = await agent1.get('/api/v1/users/nobody_here_xyz');
     expect(missingRes.status).toBe(404);
   });
 });

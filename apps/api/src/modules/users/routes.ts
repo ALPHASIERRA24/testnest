@@ -15,7 +15,7 @@ import {
 
 export const usersRouter = Router();
 usersRouter.get('/check-username', optionalAuth, checkUsernameController);
-usersRouter.get('/:username', optionalAuth, getPublicProfileController);
+usersRouter.get('/:username', requireAuth, getPublicProfileController);
 
 export const meRouter = Router();
 meRouter.put(

@@ -2,7 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, type LoginInput } from '@testnest/shared';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { getSafeRedirectFromState } from '@/app/redirect';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,9 +21,11 @@ const OAUTH_ERRORS: Record<string, string> = {
 };
 
 export function LoginPage() {
+  const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { login, isLoggingIn } = useAuth();
+  const redirectTo = getSafeRedirectFromState(location.state);
   const [serverError, setServerError] = useState<string | null>(() => {
     const err = searchParams.get('error');
     return err ? (OAUTH_ERRORS[err] ?? 'Sign-in could not be completed. Please try again.') : null;
@@ -40,7 +43,14 @@ export function LoginPage() {
     setServerError(null);
     try {
       const user = await login(values);
-      navigate(user.onboardingCompleted ? '/' : '/onboarding');
+      if (user.onboardingCompleted) {
+        navigate(redirectTo ?? '/', { replace: true });
+      } else {
+        navigate('/onboarding', {
+          state: redirectTo ? { from: redirectTo } : undefined,
+          replace: true,
+        });
+      }
     } catch (err) {
       if (err instanceof ApiClientError) {
         setServerError(err.message);
@@ -125,7 +135,11 @@ export function LoginPage() {
 
             <p className="text-center text-sm text-muted">
               New to TestNest?{' '}
-              <Link to="/signup" className="font-medium text-accent hover:underline">
+              <Link
+                to="/signup"
+                state={location.state}
+                className="font-medium text-accent hover:underline"
+              >
                 Create an account
               </Link>
             </p>

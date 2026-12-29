@@ -1,13 +1,4 @@
-import {
-  BarChart3,
-  ClipboardList,
-  Compass,
-  Home,
-  PlusCircle,
-  Search,
-  Sparkles,
-  User,
-} from 'lucide-react';
+import { BarChart3, ClipboardList, Compass, Home, PlusCircle, Sparkles, User } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth/useAuth';
 import { useAppMode } from '@/features/users/useMode';
@@ -20,9 +11,8 @@ export function MobileNav() {
   const items = !user
     ? [
         { to: '/', label: 'Home', icon: Home },
-        { to: '/explore', label: 'Explore', icon: Compass },
-        { to: '/search?q=', label: 'Search', icon: Search },
         { to: '/login', label: 'Log in', icon: User },
+        { to: '/signup', label: 'Sign up', icon: PlusCircle },
       ]
     : mode === 'FOUNDER'
       ? [
@@ -53,7 +43,11 @@ export function MobileNav() {
       aria-label="Mobile navigation"
       className="fixed bottom-0 left-0 right-0 z-30 border-t border-border bg-surface/95 backdrop-blur-sm md:hidden"
     >
-      <div className={`grid ${items.length === 4 ? 'grid-cols-4' : 'grid-cols-5'}`}>
+      <div
+        className={`grid ${
+          items.length === 3 ? 'grid-cols-3' : items.length === 4 ? 'grid-cols-4' : 'grid-cols-5'
+        }`}
+      >
         {items.map(({ to, label, icon: Icon }) => {
           const base = to.split('?')[0] ?? to;
           const active = pathname === base;

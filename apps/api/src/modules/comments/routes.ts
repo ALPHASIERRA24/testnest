@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { createCommentSchema, updateCommentSchema } from '@testnest/shared';
-import { optionalAuth, requireAuth, requireVerifiedEmail } from '../../middleware/auth.js';
+import { requireAuth, requireVerifiedEmail } from '../../middleware/auth.js';
 import { writeRateLimiter } from '../../middleware/rateLimit.js';
 import { validateBody } from '../../middleware/validate.js';
 import {
@@ -15,7 +15,7 @@ import {
 export const ideaCommentsRouter = Router({ mergeParams: true });
 export const commentsRouter = Router();
 
-ideaCommentsRouter.get('/comments', optionalAuth, listCommentsController);
+ideaCommentsRouter.get('/comments', requireAuth, listCommentsController);
 
 ideaCommentsRouter.post(
   '/comments',

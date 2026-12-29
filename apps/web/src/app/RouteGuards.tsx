@@ -3,8 +3,8 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth/useAuth';
 
 /**
- * Blocks any logged-in user whose onboarding isn't completed from reaching the rest of the app.
- * Public visitors (user === null) can still browse allowed public pages like Home and /u/:username.
+ * Blocks unauthenticated users on login-gated routes and forces incomplete
+ * accounts to finish onboarding before entering the app, preserving destination.
  */
 export function RequireOnboardedIfSignedIn({
   children,
@@ -24,12 +24,14 @@ export function RequireOnboardedIfSignedIn({
     );
   }
 
+  const destination = `${location.pathname}${location.search}`;
+
   if (requireLogin && !user) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    return <Navigate to="/login" state={{ from: destination }} replace />;
   }
 
   if (user && !user.onboardingCompleted) {
-    return <Navigate to="/onboarding" replace />;
+    return <Navigate to="/onboarding" state={{ from: destination }} replace />;
   }
 
   return <>{children}</>;

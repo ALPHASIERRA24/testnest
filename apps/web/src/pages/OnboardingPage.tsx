@@ -2,7 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { onboardingSchema, type OnboardingInput, type UserRole } from '@testnest/shared';
 import { CheckCircle2, Compass, Loader2, Rocket, Sparkles, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { getSafeRedirectFromState } from '@/app/redirect';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -43,9 +44,11 @@ const ROLE_OPTIONS: Array<{
 ];
 
 export function OnboardingPage() {
+  const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const redirectTo = getSafeRedirectFromState(location.state);
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [role, setRole] = useState<UserRole>(user?.role ?? 'BOTH');
@@ -144,7 +147,7 @@ export function OnboardingPage() {
     try {
       const result = await completeOnboarding(parsed.data);
       queryClient.setQueryData(AUTH_QUERY_KEY, result.user);
-      navigate('/', { replace: true });
+      navigate(redirectTo ?? '/', { replace: true });
     } catch (err) {
       setSubmitError(
         err instanceof ApiClientError

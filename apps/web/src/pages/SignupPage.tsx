@@ -2,7 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { signupSchema, type SignupInput } from '@testnest/shared';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { getSafeRedirectFromState } from '@/app/redirect';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,8 +14,10 @@ import { useAuth } from '@/features/auth/useAuth';
 import { ApiClientError } from '@/lib/api';
 
 export function SignupPage() {
+  const location = useLocation();
   const navigate = useNavigate();
   const { signup, isSigningUp } = useAuth();
+  const redirectTo = getSafeRedirectFromState(location.state);
   const [serverError, setServerError] = useState<string | null>(null);
 
   const {
@@ -29,7 +32,14 @@ export function SignupPage() {
     setServerError(null);
     try {
       const user = await signup(values);
-      navigate(user.onboardingCompleted ? '/' : '/onboarding');
+      if (user.onboardingCompleted) {
+        navigate(redirectTo ?? '/', { replace: true });
+      } else {
+        navigate('/onboarding', {
+          state: redirectTo ? { from: redirectTo } : undefined,
+          replace: true,
+        });
+      }
     } catch (err) {
       if (err instanceof ApiClientError) {
         setServerError(err.message);
@@ -145,7 +155,11 @@ export function SignupPage() {
 
             <p className="text-center text-sm text-muted">
               Already have an account?{' '}
-              <Link to="/login" className="font-medium text-accent hover:underline">
+              <Link
+                to="/login"
+                state={location.state}
+                className="font-medium text-accent hover:underline"
+              >
                 Log in
               </Link>
             </p>

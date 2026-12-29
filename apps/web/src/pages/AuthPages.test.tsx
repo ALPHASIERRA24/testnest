@@ -3,6 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AppRoutes } from '@/App';
+import { ModeProvider } from '@/features/users/ModeProvider';
 import { LoginPage } from './LoginPage';
 import { SignupPage } from './SignupPage';
 
@@ -81,5 +83,109 @@ describe('Auth pages', () => {
         'You must confirm you are 18+ and agree to the Terms & Privacy Notice',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('redirects guests away from /explore to /login and returns them to /explore after sign-in', async () => {
+    let loggedIn = false;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('/api/v1/auth/providers')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ google: false, github: false, linkedin: false }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+      if (url.includes('/api/v1/auth/login')) {
+        loggedIn = true;
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              user: {
+                id: 'u1',
+                email: 'tester@testnest.dev',
+                emailVerified: true,
+                username: 'tester_1',
+                name: 'Tester',
+                avatarUrl: null,
+                role: 'TESTER',
+                onboardingCompleted: true,
+                isAdmin: false,
+                linkedinVerified: false,
+                reputation: 0,
+                reputationTier: 'NEW',
+                currentStreak: 0,
+                longestStreak: 0,
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
+      if (url.includes('/api/v1/auth/me')) {
+        if (loggedIn) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                user: {
+                  id: 'u1',
+                  email: 'tester@testnest.dev',
+                  emailVerified: true,
+                  username: 'tester_1',
+                  name: 'Tester',
+                  avatarUrl: null,
+                  role: 'TESTER',
+                  onboardingCompleted: true,
+                  isAdmin: false,
+                  linkedinVerified: false,
+                  reputation: 0,
+                  reputationTier: 'NEW',
+                  currentStreak: 0,
+                  longestStreak: 0,
+                },
+              }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } },
+            ),
+          );
+        }
+        return Promise.resolve(new Response(null, { status: 401 }));
+      }
+      if (url.includes('/api/v1/ideas')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ items: [], nextCursor: null }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+      return Promise.resolve(new Response(null, { status: 404 }));
+    });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/explore']}>
+          <ModeProvider>
+            <AppRoutes />
+          </ModeProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText('Welcome back')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Email'), {
+      target: { value: 'tester@testnest.dev' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'Password123!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+
+    expect(await screen.findByText('Explore Ideas')).toBeInTheDocument();
   });
 });

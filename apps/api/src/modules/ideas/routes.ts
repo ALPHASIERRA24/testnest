@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { ideaUpsertSchema } from '@testnest/shared';
-import { optionalAuth, requireAuth, requireVerifiedEmail } from '../../middleware/auth.js';
+import { requireAuth, requireVerifiedEmail } from '../../middleware/auth.js';
 import { writeRateLimiter } from '../../middleware/rateLimit.js';
 import { validateBody } from '../../middleware/validate.js';
 import {
@@ -17,9 +17,9 @@ import {
 
 export const ideasRouter = Router();
 
-ideasRouter.get('/', optionalAuth, exploreIdeasController);
+ideasRouter.get('/', requireAuth, exploreIdeasController);
 ideasRouter.get('/mine', requireAuth, listMyIdeasController);
-ideasRouter.get('/:id', optionalAuth, getIdeaDetailController);
+ideasRouter.get('/:id', requireAuth, getIdeaDetailController);
 
 ideasRouter.post(
   '/',

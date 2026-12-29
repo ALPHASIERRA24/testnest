@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { SearchQuery } from '@testnest/shared';
 import { searchQuerySchema } from '@testnest/shared';
 import { prisma } from '../../lib/prisma.js';
+import { requireAuth } from '../../middleware/auth.js';
 import { AppError } from '../../middleware/errorHandler.js';
 
 function buildPrefixTsQuery(raw: string): string | null {
@@ -118,7 +119,7 @@ export async function runSearch(query: SearchQuery) {
 
 export const searchRouter = Router();
 
-searchRouter.get('/', async (req, res, next) => {
+searchRouter.get('/', requireAuth, async (req, res, next) => {
   try {
     const parsed = searchQuerySchema.safeParse(req.query);
     if (!parsed.success) {

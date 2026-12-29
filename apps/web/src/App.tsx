@@ -53,7 +53,7 @@ export function AppRoutes() {
       <Route
         path="/explore"
         element={
-          <RequireOnboardedIfSignedIn>
+          <RequireOnboardedIfSignedIn requireLogin>
             <ExplorePage />
           </RequireOnboardedIfSignedIn>
         }
@@ -69,7 +69,7 @@ export function AppRoutes() {
       <Route
         path="/search"
         element={
-          <RequireOnboardedIfSignedIn>
+          <RequireOnboardedIfSignedIn requireLogin>
             <SearchPage />
           </RequireOnboardedIfSignedIn>
         }
@@ -133,7 +133,7 @@ export function AppRoutes() {
       <Route
         path="/ideas/:id"
         element={
-          <RequireOnboardedIfSignedIn>
+          <RequireOnboardedIfSignedIn requireLogin>
             <IdeaDetailPage />
           </RequireOnboardedIfSignedIn>
         }
@@ -166,7 +166,7 @@ export function AppRoutes() {
       <Route
         path="/u/:username"
         element={
-          <RequireOnboardedIfSignedIn>
+          <RequireOnboardedIfSignedIn requireLogin>
             <PublicProfilePage />
           </RequireOnboardedIfSignedIn>
         }

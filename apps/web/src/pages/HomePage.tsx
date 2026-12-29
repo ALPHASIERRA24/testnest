@@ -366,7 +366,7 @@ export function HomePage() {
 
                     <div className="flex flex-wrap items-center gap-3 pt-1">
                       <Link
-                        to="/signup"
+                        to="/ideas/new"
                         className="inline-flex min-h-[44px] items-center justify-center rounded-control bg-leaf px-6 py-3 text-base font-bold text-white transition-colors hover:bg-ink"
                       >
                         Post an idea
@@ -508,9 +508,11 @@ export function HomePage() {
               />
             </Link>
             <nav className="flex items-center gap-5 text-sm font-medium text-white/90">
-              <Link to="/explore" className="hover:text-lime-light">
-                Explore
-              </Link>
+              {user && (
+                <Link to="/explore" className="hover:text-lime-light">
+                  Explore
+                </Link>
+              )}
               <Link to="/terms" className="hover:text-lime-light">
                 Terms
               </Link>

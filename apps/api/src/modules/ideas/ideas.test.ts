@@ -141,9 +141,9 @@ describe('Ideas, Uploads & Search (/api/v1/ideas, /uploads, /search)', () => {
     expect(createPublic.body.idea.customQuestions).toHaveLength(2);
     expect(createPublic.body.idea.media).toHaveLength(1);
 
-    // Draft is hidden from anonymous users
+    // Unauthenticated users are blocked from reading drafts or ideas
     const anonDraft = await request(app).get(`/api/v1/ideas/${publicId}`);
-    expect(anonDraft.status).toBe(404);
+    expect(anonDraft.status).toBe(401);
 
     // Edit draft
     const editRes = await agent.put(`/api/v1/ideas/${publicId}`).send({
@@ -199,35 +199,48 @@ describe('Ideas, Uploads & Search (/api/v1/ideas, /uploads, /search)', () => {
       prototypeType: 'WEBSITE',
       prototypeUrl: 'https://example.com/stealthcargo',
       visibility: 'PRIVATE',
+      target: {
+        professions: ['HEALTHCARE'],
+        lifeStages: ['RETIRED'],
+      },
     });
     expect(createPrivate.status).toBe(201);
     const privateId = createPrivate.body.idea.id as string;
     await agent.post(`/api/v1/ideas/${privateId}/publish`);
 
-    // Public explore includes RupeeRadar, excludes StealthCargo
-    const exploreRes = await request(app).get('/api/v1/ideas?category=FINTECH&sort=newest');
+    // Unauthenticated callers cannot browse explore or search
+    const anonExplore = await request(app).get('/api/v1/ideas?category=FINTECH&sort=newest');
+    expect(anonExplore.status).toBe(401);
+
+    const anonSearch = await request(app).get('/api/v1/search?q=RupeeRad');
+    expect(anonSearch.status).toBe(401);
+
+    // Authenticated explore includes RupeeRadar, excludes StealthCargo
+    const exploreRes = await agent.get('/api/v1/ideas?category=FINTECH&sort=newest');
     expect(exploreRes.status).toBe(200);
     const exploreIds = (exploreRes.body.items as Array<{ id: string }>).map((i) => i.id);
     expect(exploreIds).toContain(publicId);
     expect(exploreIds).not.toContain(privateId);
 
-    // Anonymous viewer cannot view private idea
-    const anonPrivate = await request(app).get(`/api/v1/ideas/${privateId}`);
-    expect(anonPrivate.status).toBe(403);
-    expect(anonPrivate.body.error.code).toBe('PRIVATE_IDEA');
+    // Non-matched authenticated viewer cannot view private idea
+    testOutbox.length = 0;
+    const { agent: viewerAgent } = await createVerifiedFounder('viewer');
+    const unmatchedPrivate = await viewerAgent.get(`/api/v1/ideas/${privateId}`);
+    expect(unmatchedPrivate.status).toBe(403);
+    expect(unmatchedPrivate.body.error.code).toBe('PRIVATE_IDEA');
 
     // Full-text search finds RupeeRadar (including prefix match) & founder, excludes StealthCargo
-    const searchPublic = await request(app).get('/api/v1/search?q=RupeeRad');
+    const searchPublic = await agent.get('/api/v1/search?q=RupeeRad');
     expect(searchPublic.status).toBe(200);
     expect((searchPublic.body.ideas as Array<{ id: string }>).some((i) => i.id === publicId)).toBe(
       true,
     );
 
-    const searchPrivate = await request(app).get('/api/v1/search?q=StealthCargo');
+    const searchPrivate = await agent.get('/api/v1/search?q=StealthCargo');
     expect(searchPrivate.status).toBe(200);
     expect(searchPrivate.body.ideas).toHaveLength(0);
 
-    const searchPeople = await request(app).get(`/api/v1/search?q=${username}&type=people`);
+    const searchPeople = await agent.get(`/api/v1/search?q=${username}&type=people`);
     expect(searchPeople.status).toBe(200);
     expect(
       (searchPeople.body.people as Array<{ username: string }>).some(

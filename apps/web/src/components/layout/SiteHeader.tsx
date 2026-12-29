@@ -119,13 +119,15 @@ export function SiteHeader() {
             />
           </Link>
 
-          <Link
-            to="/explore"
-            className="hidden items-center gap-1.5 text-sm font-medium text-muted hover:text-ink sm:inline-flex"
-          >
-            <Compass className="h-4 w-4" />
-            Explore
-          </Link>
+          {user?.onboardingCompleted && (
+            <Link
+              to="/explore"
+              className="hidden items-center gap-1.5 text-sm font-medium text-muted hover:text-ink sm:inline-flex"
+            >
+              <Compass className="h-4 w-4" />
+              Explore
+            </Link>
+          )}
 
           {user?.onboardingCompleted && mode === 'TESTER' && (
             <>
@@ -157,64 +159,66 @@ export function SiteHeader() {
           )}
         </div>
 
-        <div ref={searchWrapRef} className="relative hidden flex-1 max-w-xs md:block">
-          <form onSubmit={handleSearchSubmit}>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onFocus={() => {
-                if (results) setDropdownOpen(true);
-              }}
-              placeholder="Search ideas or people..."
-              aria-label="Search ideas and people"
-              className="h-9 pl-9 text-sm"
-            />
-          </form>
+        {user?.onboardingCompleted && (
+          <div ref={searchWrapRef} className="relative hidden flex-1 max-w-xs md:block">
+            <form onSubmit={handleSearchSubmit}>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onFocus={() => {
+                  if (results) setDropdownOpen(true);
+                }}
+                placeholder="Search ideas or people..."
+                aria-label="Search ideas and people"
+                className="h-9 pl-9 text-sm"
+              />
+            </form>
 
-          {dropdownOpen && results && (
-            <div className="absolute left-0 right-0 top-11 z-40 rounded-card border border-border bg-surface p-2 shadow-lg">
-              {results.ideas.length === 0 && results.people.length === 0 ? (
-                <p className="px-2 py-3 text-xs text-muted">No matching ideas or people.</p>
-              ) : (
-                <div className="space-y-2 text-xs">
-                  {results.ideas.slice(0, 4).map((idea) => (
+            {dropdownOpen && results && (
+              <div className="absolute left-0 right-0 top-11 z-40 rounded-card border border-border bg-surface p-2 shadow-lg">
+                {results.ideas.length === 0 && results.people.length === 0 ? (
+                  <p className="px-2 py-3 text-xs text-muted">No matching ideas or people.</p>
+                ) : (
+                  <div className="space-y-2 text-xs">
+                    {results.ideas.slice(0, 4).map((idea) => (
+                      <Link
+                        key={idea.id}
+                        to={`/ideas/${idea.id}`}
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 hover:bg-canvas"
+                      >
+                        <span className="truncate font-medium text-ink">{idea.title}</span>
+                        <Badge variant="outline">{SECTOR_LABELS[idea.category]}</Badge>
+                      </Link>
+                    ))}
+                    {results.people.slice(0, 3).map((person) => (
+                      <Link
+                        key={person.id}
+                        to={`/u/${person.username}`}
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 hover:bg-canvas"
+                      >
+                        <span className="truncate text-ink">
+                          {person.name ?? `@${person.username}`}{' '}
+                          <span className="text-muted">@{person.username}</span>
+                        </span>
+                        <span className="text-muted">Person</span>
+                      </Link>
+                    ))}
                     <Link
-                      key={idea.id}
-                      to={`/ideas/${idea.id}`}
+                      to={`/search?q=${encodeURIComponent(query.trim())}`}
                       onClick={() => setDropdownOpen(false)}
-                      className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 hover:bg-canvas"
+                      className="block border-t border-border px-2.5 pt-2 pb-1 text-center font-medium text-accent hover:underline"
                     >
-                      <span className="truncate font-medium text-ink">{idea.title}</span>
-                      <Badge variant="outline">{SECTOR_LABELS[idea.category]}</Badge>
+                      See all results →
                     </Link>
-                  ))}
-                  {results.people.slice(0, 3).map((person) => (
-                    <Link
-                      key={person.id}
-                      to={`/u/${person.username}`}
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 hover:bg-canvas"
-                    >
-                      <span className="truncate text-ink">
-                        {person.name ?? `@${person.username}`}{' '}
-                        <span className="text-muted">@{person.username}</span>
-                      </span>
-                      <span className="text-muted">Person</span>
-                    </Link>
-                  ))}
-                  <Link
-                    to={`/search?q=${encodeURIComponent(query.trim())}`}
-                    onClick={() => setDropdownOpen(false)}
-                    className="block border-t border-border px-2.5 pt-2 pb-1 text-center font-medium text-accent hover:underline"
-                  >
-                    See all results →
-                  </Link>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         <nav className="flex items-center gap-2 sm:gap-2.5" aria-label="Account navigation">
           {user ? (

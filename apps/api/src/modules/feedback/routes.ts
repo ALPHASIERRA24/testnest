@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { createReviewSchema, rateReviewHelpfulSchema, reactionInputSchema } from '@testnest/shared';
-import { optionalAuth, requireAuth, requireVerifiedEmail } from '../../middleware/auth.js';
+import { requireAuth, requireVerifiedEmail } from '../../middleware/auth.js';
 import { writeRateLimiter } from '../../middleware/rateLimit.js';
 import { validateBody } from '../../middleware/validate.js';
 import {
@@ -14,7 +14,7 @@ import {
 export const ideaFeedbackRouter = Router({ mergeParams: true });
 export const reviewsRouter = Router();
 
-ideaFeedbackRouter.get('/feedback', optionalAuth, getIdeaFeedbackController);
+ideaFeedbackRouter.get('/feedback', requireAuth, getIdeaFeedbackController);
 
 ideaFeedbackRouter.post(
   '/reactions',
