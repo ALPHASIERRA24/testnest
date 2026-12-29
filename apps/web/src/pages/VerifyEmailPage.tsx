@@ -52,8 +52,8 @@ export function VerifyEmailPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 font-serif text-2xl font-normal">
-              {status === 'success' && <CheckCircle2 className="h-6 w-6 text-emerald-600" />}
-              {status === 'error' && <XCircle className="h-6 w-6 text-red-600" />}
+              {status === 'success' && <CheckCircle2 className="h-6 w-6 text-leaf" />}
+              {status === 'error' && <XCircle className="h-6 w-6 text-danger" />}
               Email Verification
             </CardTitle>
           </CardHeader>

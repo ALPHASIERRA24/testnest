@@ -33,7 +33,7 @@ export function IdeaCard({ idea, matchScore }: { idea: IdeaSummary; matchScore?:
               )}
               {idea.status !== 'LIVE' && <Badge variant="warning">{idea.status}</Badge>}
             </div>
-            <h3 className="font-serif text-2xl leading-snug tracking-tight text-ink group-hover:text-accent">
+            <h3 className="text-[22px] font-bold leading-snug tracking-tight text-ink group-hover:text-leaf">
               {idea.title}
             </h3>
             <p className="line-clamp-2 text-sm text-muted">{idea.pitch}</p>

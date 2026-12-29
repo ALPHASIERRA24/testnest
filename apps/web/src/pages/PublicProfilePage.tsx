@@ -105,7 +105,7 @@ export function PublicProfilePage() {
                   <div>
                     <p className="text-xs text-muted">Streak</p>
                     <p className="mt-0.5 flex items-center justify-center gap-1 text-base font-semibold">
-                      <Flame className="h-4 w-4 text-amber-600" />
+                      <Flame className="h-4 w-4 text-leaf" />
                       {profile.currentStreak}d
                     </p>
                     <p className="text-[11px] text-muted">Best {profile.longestStreak}d</p>

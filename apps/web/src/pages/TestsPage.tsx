@@ -42,7 +42,7 @@ export function TestsPage() {
           </div>
         ) : error || !data ? (
           <Card className="mt-8">
-            <CardContent className="py-10 text-center text-sm text-red-700">
+            <CardContent className="py-10 text-center text-sm text-danger">
               {error instanceof ApiClientError
                 ? error.message
                 : 'Unable to load your tests right now.'}
@@ -150,6 +150,22 @@ export function TestsPage() {
                             )}
                           </div>
 
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-xs font-medium text-muted">
+                              <span>Day 7</span>
+                              <span>Day 14</span>
+                              <span>Final</span>
+                            </div>
+                            <div className="h-2.5 w-full overflow-hidden rounded-full border border-border bg-petal">
+                              <div
+                                className="h-full rounded-full bg-lime transition-all"
+                                style={{
+                                  width: `${Math.round((completedCount / p.checkIns.length) * 100)}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+
                           <div className="grid gap-3 md:grid-cols-3">
                             {p.checkIns.map((ci, idx) => {
                               const prevDone =
@@ -162,12 +178,12 @@ export function TestsPage() {
                               return (
                                 <div
                                   key={ci.id}
-                                  className={`flex flex-col justify-between gap-3 rounded-lg border p-3.5 text-sm ${
+                                  className={`flex flex-col justify-between gap-3 rounded-control border p-3.5 text-sm ${
                                     ci.status === 'DUE'
-                                      ? 'border-accent bg-accent/5'
+                                      ? 'border-leaf bg-lotus/40'
                                       : ci.status === 'COMPLETED'
-                                        ? 'border-emerald-200 bg-emerald-50/50'
-                                        : 'border-border bg-canvas/50'
+                                        ? 'border-lime bg-lime/20'
+                                        : 'border-border bg-petal/50'
                                   }`}
                                 >
                                   <div className="space-y-1">

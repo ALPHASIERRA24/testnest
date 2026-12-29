@@ -119,7 +119,7 @@ export function CheckInPage() {
           </Card>
         ) : error ? (
           <Card>
-            <CardContent className="py-10 text-sm text-red-700">
+            <CardContent className="py-10 text-sm text-danger">
               {error instanceof ApiClientError ? error.message : 'Unable to load check-in.'}
             </CardContent>
           </Card>
@@ -200,7 +200,7 @@ export function CheckInPage() {
                 {formError && (
                   <div
                     role="alert"
-                    className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                    className="rounded-lg border border-danger bg-white px-4 py-3 text-sm text-danger"
                   >
                     {formError}
                   </div>

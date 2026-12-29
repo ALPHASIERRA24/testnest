@@ -1,0 +1,13 @@
+:root {
+  --tn-petal: #ffedf1; /* 60%: page background */
+  --tn-leaf: #125c3a; /* 20%: headings, main buttons, dark sections */
+  --tn-lotus: #ffb9cf; /* 10%: cards, panels */
+  --tn-lime: #7dc03a; /* 5%: highlights, passed (dark text on it) */
+  --tn-raspberry: #e0316a; /* 5%: small sparks, large white text only */
+  --tn-ink: #0a3322; /* body text */
+  --tn-white: #ffffff;
+  /* lighter tints, for use on leaf green only */
+  --tn-lime-light: #b5ea86;
+  --tn-raspberry-light: #ff9dbd;
+  --tn-font: 'Rubik', system-ui, sans-serif;
+}

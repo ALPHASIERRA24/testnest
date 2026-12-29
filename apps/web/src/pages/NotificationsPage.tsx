@@ -100,7 +100,7 @@ export function NotificationsPage() {
             </Card>
           ) : isError || !data ? (
             <Card>
-              <CardContent className="py-10 text-sm text-red-700">
+              <CardContent className="py-10 text-sm text-danger">
                 Unable to load notifications right now.
               </CardContent>
             </Card>

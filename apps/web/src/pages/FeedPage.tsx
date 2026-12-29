@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { MobileNav } from '@/components/layout/MobileNav';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { Badge } from '@/components/ui/badge';
+import { BrandErrorAlert, BrandStatusState } from '@/components/ui/brand-state';
 import { Card, CardContent } from '@/components/ui/card';
 import { fetchMatchedFeed } from '@/features/ideas/api';
 import { IdeaCard } from '@/features/ideas/IdeaCard';
@@ -62,22 +63,20 @@ export function FeedPage() {
 
         {tab === 'following' ? (
           <Card className="mt-6">
-            <CardContent className="py-12 text-center text-sm text-muted">
-              Follow founders and testers to see their new ideas here (coming in Milestone M11).
+            <CardContent>
+              <BrandStatusState message="Follow founders and testers to see their new ideas here." />
             </CardContent>
           </Card>
         ) : isLoading ? (
-          <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((n) => (
-              <Card key={n} className="h-56 animate-pulse bg-surface/60" />
-            ))}
-          </div>
-        ) : isError ? (
           <Card className="mt-6">
-            <CardContent className="py-10 text-center text-sm text-red-700">
-              Unable to load your matched feed right now.
+            <CardContent>
+              <BrandStatusState loading message="Finding ideas matched to your profile..." />
             </CardContent>
           </Card>
+        ) : isError ? (
+          <div className="mt-6">
+            <BrandErrorAlert message="Unable to load your matched feed right now." />
+          </div>
         ) : (
           <div className="mt-6 space-y-10">
             <section className="space-y-4">

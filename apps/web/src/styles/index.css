@@ -3,12 +3,70 @@
 @tailwind utilities;
 
 :root {
-  --accent-primary: #2448c8;
+  --tn-petal: #ffedf1;
+  --tn-leaf: #125c3a;
+  --tn-lotus: #ffb9cf;
+  --tn-lime: #7dc03a;
+  --tn-raspberry: #e0316a;
+  --tn-ink: #0a3322;
+  --tn-white: #ffffff;
+
+  /* Lighter tints, for use on deep leaf only */
+  --tn-lime-light: #b5ea86;
+  --tn-raspberry-light: #ff9dbd;
+
+  /* Functional tokens derived strictly from the brand palette */
+  --tn-muted: #2f5747;
+  --tn-border: #f2ccd6;
+  --tn-error: #a31515;
+
+  --tn-font: 'Rubik', system-ui, sans-serif;
 }
 
 @layer base {
   body {
-    background-color: #f7f6f2;
-    color: #121417;
+    background-color: var(--tn-petal);
+    color: var(--tn-ink);
+    font-family: var(--tn-font);
+  }
+
+  :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid var(--tn-leaf);
+    outline-offset: 2px;
+  }
+
+  .on-dark-leaf :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid var(--tn-lime-light);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes tn-fly-lift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-0.14em);
+  }
+}
+
+.tn-fly-letter {
+  display: inline-block;
+  animation: tn-fly-lift 2.4s ease-in-out infinite;
+}
+
+.tn-fly-letter-2 {
+  animation-delay: 0.14s;
+}
+
+.tn-fly-letter-3 {
+  animation-delay: 0.28s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tn-fly-letter {
+    animation: none;
+    transform: none;
   }
 }

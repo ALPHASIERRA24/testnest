@@ -234,7 +234,7 @@ export function IdeaDetailPage() {
               {actionError && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                  className="rounded-lg border border-danger bg-white px-4 py-3 text-sm text-danger"
                 >
                   {actionError}
                 </div>
@@ -271,7 +271,7 @@ export function IdeaDetailPage() {
             {actionError && (
               <div
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                className="rounded-lg border border-danger bg-white px-4 py-3 text-sm text-danger"
               >
                 {actionError}
               </div>
@@ -445,7 +445,7 @@ export function IdeaDetailPage() {
                       <button
                         type="button"
                         onClick={() => setReportOpen((v) => !v)}
-                        className="inline-flex items-center gap-1 hover:text-red-700"
+                        className="inline-flex items-center gap-1 hover:text-danger"
                       >
                         <Flag className="h-3.5 w-3.5" /> Report idea
                       </button>
@@ -454,7 +454,7 @@ export function IdeaDetailPage() {
                 </div>
 
                 {reportNotice && (
-                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+                  <div className="rounded-lg border border-lime bg-lime/25 px-3 py-2 text-xs text-ink">
                     {reportNotice}
                   </div>
                 )}

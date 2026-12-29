@@ -54,13 +54,13 @@ export async function sendVerificationEmail(
     subject: 'Verify your TestNest email',
     actionUrl: verifyUrl,
     html: `
-      <div style="font-family: sans-serif; line-height: 1.6; color: #121417;">
-        <h2>TestNest — Where ideas get tested before they fly.</h2>
+      <div style="font-family: 'Rubik', sans-serif; line-height: 1.6; color: #0A3322; background: #FFEDF1; padding: 24px; border-radius: 16px;">
+        <h2 style="color: #125C3A;">TestNest — Where ideas get tested before they fly.</h2>
         <p>${greeting}</p>
         <p>Please verify your email address before posting ideas or submitting reviews:</p>
-        <p><a href="${verifyUrl}" style="display:inline-block;padding:10px 18px;background:#2448C8;color:#fff;text-decoration:none;border-radius:8px;">Verify email</a></p>
-        <p style="font-size:13px;color:#5C626E;">Or copy this link: ${verifyUrl}</p>
-        <p style="font-size:13px;color:#5C626E;">This link expires in 24 hours.</p>
+        <p><a href="${verifyUrl}" style="display:inline-block;padding:12px 20px;background:#125C3A;color:#FFFFFF;text-decoration:none;border-radius:14px;font-weight:700;">Verify email</a></p>
+        <p style="font-size:13px;color:#2F5747;">Or copy this link: ${verifyUrl}</p>
+        <p style="font-size:13px;color:#2F5747;">This link expires in 24 hours.</p>
       </div>
     `,
   });
@@ -79,13 +79,13 @@ export async function sendPasswordResetEmail(
     subject: 'Reset your TestNest password',
     actionUrl: resetUrl,
     html: `
-      <div style="font-family: sans-serif; line-height: 1.6; color: #121417;">
-        <h2>Reset your TestNest password</h2>
+      <div style="font-family: 'Rubik', sans-serif; line-height: 1.6; color: #0A3322; background: #FFEDF1; padding: 24px; border-radius: 16px;">
+        <h2 style="color: #125C3A;">Reset your TestNest password</h2>
         <p>${greeting}</p>
         <p>Click the button below to choose a new password:</p>
-        <p><a href="${resetUrl}" style="display:inline-block;padding:10px 18px;background:#2448C8;color:#fff;text-decoration:none;border-radius:8px;">Reset password</a></p>
-        <p style="font-size:13px;color:#5C626E;">Or copy this link: ${resetUrl}</p>
-        <p style="font-size:13px;color:#5C626E;">This link expires in 1 hour. If you didn't request this, you can ignore this email.</p>
+        <p><a href="${resetUrl}" style="display:inline-block;padding:12px 20px;background:#125C3A;color:#FFFFFF;text-decoration:none;border-radius:14px;font-weight:700;">Reset password</a></p>
+        <p style="font-size:13px;color:#2F5747;">Or copy this link: ${resetUrl}</p>
+        <p style="font-size:13px;color:#2F5747;">This link expires in 1 hour. If you didn't request this, you can ignore this email.</p>
       </div>
     `,
   });
@@ -114,13 +114,13 @@ export async function sendCheckinReminderEmail(params: {
         : `Action needed: Check-in #${params.checkInNumber} due today — ${params.ideaTitle}`,
     actionUrl: checkinUrl,
     html: `
-      <div style="font-family: sans-serif; line-height: 1.6; color: #121417;">
-        <h2>Prototype Check-in Reminder</h2>
+      <div style="font-family: 'Rubik', sans-serif; line-height: 1.6; color: #0A3322; background: #FFEDF1; padding: 24px; border-radius: 16px;">
+        <h2 style="color: #125C3A;">Prototype Check-in Reminder</h2>
         <p>${greeting}</p>
         <p>${timingCopy}</p>
         <p>Take 1 minute to share whether you used the prototype this week and what should be fixed first.</p>
-        <p><a href="${checkinUrl}" style="display:inline-block;padding:10px 18px;background:#2448C8;color:#fff;text-decoration:none;border-radius:8px;">Complete Check-in #${params.checkInNumber}</a></p>
-        <p style="font-size:13px;color:#5C626E;">Or open this link: ${checkinUrl}</p>
+        <p><a href="${checkinUrl}" style="display:inline-block;padding:12px 20px;background:#125C3A;color:#FFFFFF;text-decoration:none;border-radius:14px;font-weight:700;">Complete Check-in #${params.checkInNumber}</a></p>
+        <p style="font-size:13px;color:#2F5747;">Or open this link: ${checkinUrl}</p>
       </div>
     `,
   });

@@ -235,7 +235,7 @@ export function CommentsSection({ ideaId }: CommentsSectionProps) {
             <button
               type="button"
               onClick={() => void handleDelete(c.id)}
-              className="inline-flex items-center gap-1 text-red-700 hover:underline"
+              className="inline-flex items-center gap-1 text-danger hover:underline"
             >
               <Trash2 className="h-3.5 w-3.5" /> Delete
             </button>
@@ -248,7 +248,7 @@ export function CommentsSection({ ideaId }: CommentsSectionProps) {
                 setReportingId(reportingId === c.id ? null : c.id);
                 setReportReason('');
               }}
-              className="inline-flex items-center gap-1 hover:text-red-700"
+              className="inline-flex items-center gap-1 hover:text-danger"
             >
               <Flag className="h-3.5 w-3.5" /> Report
             </button>
@@ -341,13 +341,13 @@ export function CommentsSection({ ideaId }: CommentsSectionProps) {
         {errorMsg && (
           <div
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+            className="rounded-lg border border-danger bg-white px-3 py-2 text-xs text-danger"
           >
             {errorMsg}
           </div>
         )}
         {notice && (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+          <div className="rounded-lg border border-lime bg-lime/25 px-3 py-2 text-xs text-ink">
             {notice}
           </div>
         )}

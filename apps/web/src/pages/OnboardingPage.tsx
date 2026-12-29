@@ -254,13 +254,13 @@ export function OnboardingPage() {
                       </span>
                     )}
                     {usernameStatus === 'available' && (
-                      <span className="flex items-center gap-1 text-emerald-700">
+                      <span className="flex items-center gap-1 text-leaf">
                         <CheckCircle2 className="h-3.5 w-3.5" /> @{username.trim().toLowerCase()} is
                         available!
                       </span>
                     )}
                     {usernameStatus === 'unavailable' && (
-                      <span className="flex items-center gap-1 text-red-700">
+                      <span className="flex items-center gap-1 text-danger">
                         <XCircle className="h-3.5 w-3.5" />{' '}
                         {usernameReason ?? 'Username unavailable'}
                       </span>
@@ -288,7 +288,7 @@ export function OnboardingPage() {
                 {submitError && (
                   <div
                     role="alert"
-                    className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+                    className="rounded-lg border border-danger bg-white px-3.5 py-2.5 text-sm text-danger"
                   >
                     {submitError}
                   </div>

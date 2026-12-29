@@ -59,9 +59,9 @@ export function HumanReportView({
   const { idea, headline, reactionSplit, payBandDistribution, topQuotes, segments } = report;
 
   const reactionRows: Array<{ key: 'USE' | 'MAYBE' | 'PASS'; count: number; color: string }> = [
-    { key: 'USE', count: reactionSplit.USE, color: 'bg-emerald-600' },
-    { key: 'MAYBE', count: reactionSplit.MAYBE, color: 'bg-amber-500' },
-    { key: 'PASS', count: reactionSplit.PASS, color: 'bg-slate-400' },
+    { key: 'USE', count: reactionSplit.USE, color: 'bg-leaf' },
+    { key: 'MAYBE', count: reactionSplit.MAYBE, color: 'bg-lime' },
+    { key: 'PASS', count: reactionSplit.PASS, color: 'bg-lotus' },
   ];
 
   const handleCopy = async (id: string, token: string) => {
@@ -135,7 +135,9 @@ export function HumanReportView({
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-baseline gap-3">
-            <span className="font-serif text-5xl text-ink">{headline.veryDisappointedPct}%</span>
+            <span className="text-5xl font-extrabold text-leaf">
+              {headline.veryDisappointedPct}%
+            </span>
             <span className="text-sm font-medium text-muted">
               would be &ldquo;Very disappointed&rdquo; ({headline.veryDisappointedCount} of{' '}
               {headline.totalReviews} {headline.totalReviews === 1 ? 'review' : 'reviews'})
@@ -146,17 +148,15 @@ export function HumanReportView({
 
           {/* Benchmark bar with 40% line */}
           <div className="space-y-1.5">
-            <div className="relative h-5 w-full overflow-hidden rounded-full bg-canvas border border-border">
+            <div className="relative h-5 w-full overflow-hidden rounded-full border border-border bg-petal">
               <div
                 className={`h-full transition-all ${
-                  headline.veryDisappointedPct >= headline.benchmarkPct
-                    ? 'bg-emerald-600'
-                    : 'bg-accent'
+                  headline.veryDisappointedPct >= headline.benchmarkPct ? 'bg-lime' : 'bg-leaf'
                 }`}
                 style={{ width: `${Math.min(100, headline.veryDisappointedPct)}%` }}
               />
               <div
-                className="absolute inset-y-0 w-0.5 bg-ink"
+                className="absolute inset-y-0 w-0.5 bg-raspberry"
                 style={{ left: `${headline.benchmarkPct}%` }}
                 title="40% Sean Ellis PMF benchmark"
               />
@@ -217,19 +217,23 @@ export function HumanReportView({
             {headline.totalReviews === 0 ? (
               <p className="text-sm text-muted">No pricing data yet.</p>
             ) : (
-              payBandDistribution.map((row) => (
-                <div key={row.band} className="space-y-1 text-sm">
-                  <div className="flex justify-between">
-                    <span className="font-medium text-ink">{row.label}</span>
-                    <span className="text-muted">
-                      {row.count} ({row.pct}%)
-                    </span>
+              payBandDistribution.map((row, idx) => {
+                const barColors = ['bg-leaf', 'bg-lime', 'bg-raspberry', 'bg-lotus'];
+                const barClass = barColors[idx % barColors.length] ?? 'bg-leaf';
+                return (
+                  <div key={row.band} className="space-y-1 text-sm">
+                    <div className="flex justify-between">
+                      <span className="font-medium text-ink">{row.label}</span>
+                      <span className="text-muted">
+                        {row.count} ({row.pct}%)
+                      </span>
+                    </div>
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-petal">
+                      <div className={`h-full ${barClass}`} style={{ width: `${row.pct}%` }} />
+                    </div>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-canvas">
-                    <div className="h-full bg-accent" style={{ width: `${row.pct}%` }} />
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </CardContent>
         </Card>
@@ -247,19 +251,23 @@ export function HumanReportView({
                 No testers have joined this prototype test round yet.
               </p>
             ) : (
-              report.retention.steps.map((step) => (
-                <div key={step.key} className="space-y-1 text-sm">
-                  <div className="flex justify-between">
-                    <span className="font-medium text-ink">{step.label}</span>
-                    <span className="text-muted">
-                      {step.count} of {report.retention!.startedCount} ({step.pct}%)
-                    </span>
+              report.retention.steps.map((step, idx) => {
+                const funnelColors = ['bg-leaf', 'bg-lime', 'bg-raspberry', 'bg-lotus'];
+                const barClass = funnelColors[idx % funnelColors.length] ?? 'bg-leaf';
+                return (
+                  <div key={step.key} className="space-y-1 text-sm">
+                    <div className="flex justify-between">
+                      <span className="font-medium text-ink">{step.label}</span>
+                      <span className="text-muted">
+                        {step.count} of {report.retention!.startedCount} ({step.pct}%)
+                      </span>
+                    </div>
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-petal">
+                      <div className={`h-full ${barClass}`} style={{ width: `${step.pct}%` }} />
+                    </div>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-canvas">
-                    <div className="h-full bg-emerald-600" style={{ width: `${step.pct}%` }} />
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </CardContent>
         </Card>
@@ -317,22 +325,22 @@ export function HumanReportView({
                   {
                     title: 'What Resonates (Top Likes)',
                     items: report.aiSummary.content.topLikes,
-                    accentClass: 'border-emerald-600/50',
+                    accentClass: 'border-lime',
                   },
                   {
                     title: 'Key Doubts & Worries',
                     items: report.aiSummary.content.topWorries,
-                    accentClass: 'border-amber-600/50',
+                    accentClass: 'border-raspberry',
                   },
                   {
                     title: 'Feature Wishes',
                     items: report.aiSummary.content.topFeatureWishes,
-                    accentClass: 'border-accent/50',
+                    accentClass: 'border-lotus',
                   },
                   {
                     title: 'What To Fix First',
                     items: report.aiSummary.content.whatToFixFirst,
-                    accentClass: 'border-ink/40',
+                    accentClass: 'border-leaf',
                   },
                 ].map((col) => (
                   <div key={col.title} className={`border-l-2 ${col.accentClass} pl-4 space-y-2`}>
@@ -501,7 +509,7 @@ export function HumanReportView({
                         disabled={shareBusy}
                         onClick={() => void onRevokeShareLink(link.id)}
                       >
-                        <Trash2 className="h-3.5 w-3.5 text-red-700" /> Revoke
+                        <Trash2 className="h-3.5 w-3.5 text-danger" /> Revoke
                       </Button>
                     </div>
                   </li>

@@ -104,14 +104,19 @@ export function SiteHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur-sm">
+    <header className="sticky top-0 z-30 border-b border-border bg-petal/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-content items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-4">
           <Link
             to="/"
-            className="flex items-center gap-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="flex shrink-0 items-center rounded-control px-2 py-1"
+            aria-label="TestNest home"
           >
-            <span className="font-serif text-2xl tracking-tight text-ink">TestNest</span>
+            <img
+              src="/brand/testnest-name-logo.svg"
+              alt="TestNest"
+              className="h-8 w-auto object-contain"
+            />
           </Link>
 
           <Link
@@ -291,7 +296,7 @@ export function SiteHeader() {
                   >
                     <Bell className="h-4 w-4" />
                     {unreadCount > 0 && (
-                      <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-white">
+                      <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-raspberry px-1 text-[10px] font-bold text-white">
                         {unreadCount > 9 ? '9+' : unreadCount}
                       </span>
                     )}

@@ -77,7 +77,7 @@ export function AiResearchPanel({
   if (isError || !state) {
     return (
       <Card>
-        <CardContent className="py-10 text-sm text-red-700">
+        <CardContent className="py-10 text-sm text-danger">
           {errorMessage ?? 'Unable to load AI research status right now.'}
         </CardContent>
       </Card>
@@ -128,7 +128,7 @@ export function AiResearchPanel({
       {requestError && (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="rounded-lg border border-danger bg-white px-4 py-3 text-sm text-danger"
         >
           {requestError}
         </div>
@@ -191,7 +191,7 @@ export function AiResearchPanel({
             </div>
             <div className="grid gap-3 sm:grid-cols-2 text-xs">
               <div className="flex items-center gap-2 rounded-lg border border-border bg-canvas/60 px-3 py-2 text-ink">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-leaf" />
                 1. Scanning competitors, market size &amp; pricing via SearchService
               </div>
               <div className="flex items-center gap-2 rounded-lg border border-border bg-canvas/60 px-3 py-2 text-muted">
@@ -205,12 +205,12 @@ export function AiResearchPanel({
 
       {/* Failed Job State */}
       {latestReport?.status === 'FAILED' && (
-        <Card className="border-amber-200">
-          <CardContent className="flex items-start gap-3 py-6 text-sm text-amber-900">
+        <Card className="border-leaf/25">
+          <CardContent className="flex items-start gap-3 py-6 text-sm text-ink">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
             <div className="space-y-1">
               <p className="font-medium">Previous research attempt did not complete</p>
-              <p className="text-xs text-amber-800">
+              <p className="text-xs text-ink">
                 {latestReport.errorMessage ?? 'Unexpected error while fetching external sources.'}
               </p>
             </div>

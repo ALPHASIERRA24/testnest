@@ -67,7 +67,7 @@ export function DashboardPage() {
               </div>
             ) : isError || !data ? (
               <Card className="mt-8">
-                <CardContent className="py-10 text-center text-sm text-red-700">
+                <CardContent className="py-10 text-center text-sm text-danger">
                   Unable to load founder dashboard right now.
                 </CardContent>
               </Card>

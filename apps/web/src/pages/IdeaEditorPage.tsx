@@ -284,7 +284,7 @@ export function IdeaEditorPage() {
         {errorMessage && (
           <div
             role="alert"
-            className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+            className="mb-6 rounded-lg border border-danger bg-white px-4 py-3 text-sm text-danger"
           >
             {errorMessage}
           </div>
@@ -384,7 +384,7 @@ export function IdeaEditorPage() {
                   <div className="flex items-center justify-between">
                     <Label htmlFor="idea-problem">Problem it solves (20–1,000 chars)</Label>
                     <span
-                      className={`text-xs ${problem.trim().length >= 20 ? 'text-muted' : 'text-amber-700'}`}
+                      className={`text-xs ${problem.trim().length >= 20 ? 'text-muted' : 'text-leaf'}`}
                     >
                       {problem.trim().length}/1000 (min 20)
                     </span>
@@ -402,7 +402,7 @@ export function IdeaEditorPage() {
                   <div className="flex items-center justify-between">
                     <Label htmlFor="idea-how">How it works (20–1,500 chars)</Label>
                     <span
-                      className={`text-xs ${howItWorks.trim().length >= 20 ? 'text-muted' : 'text-amber-700'}`}
+                      className={`text-xs ${howItWorks.trim().length >= 20 ? 'text-muted' : 'text-leaf'}`}
                     >
                       {howItWorks.trim().length}/1500 (min 20)
                     </span>
@@ -671,7 +671,7 @@ export function IdeaEditorPage() {
                     Screenshots &amp; Demo Video (up to 6 images ≤ 5 MB, 1 video ≤ 50 MB)
                   </Label>
                   {uploadStatus && !uploadStatus.configured ? (
-                    <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                    <p className="rounded-lg border border-leaf/25 bg-lotus/55 p-3 text-xs text-ink">
                       Cloudinary media uploads are not configured yet (check{' '}
                       <code>CLOUDINARY_API_KEY</code> in <code>apps/api/.env</code>). You can still
                       post your idea without media.
@@ -820,7 +820,7 @@ export function IdeaEditorPage() {
             {errorMessage && (
               <div
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                className="rounded-lg border border-danger bg-white px-4 py-3 text-sm text-danger"
               >
                 {errorMessage}
               </div>

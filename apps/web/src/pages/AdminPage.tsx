@@ -57,7 +57,7 @@ export function AdminPage() {
         {!isAdmin ? (
           <Card>
             <CardContent className="flex items-center gap-3 py-10 text-sm text-muted">
-              <ShieldAlert className="h-5 w-5 text-amber-600" />
+              <ShieldAlert className="h-5 w-5 text-leaf" />
               This console is restricted to TestNest administrators.
             </CardContent>
           </Card>
@@ -66,7 +66,7 @@ export function AdminPage() {
             {errorMsg && (
               <div
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                className="rounded-lg border border-danger bg-white px-4 py-3 text-sm text-danger"
               >
                 {errorMsg}
               </div>
@@ -150,7 +150,7 @@ export function AdminPage() {
                               disabled={busyId === rep.id}
                               onClick={() => void handleResolve(rep.id, 'BAN_USER')}
                             >
-                              <Ban className="h-3.5 w-3.5 text-red-700" /> Ban author
+                              <Ban className="h-3.5 w-3.5 text-danger" /> Ban author
                             </Button>
                             <Button
                               size="sm"

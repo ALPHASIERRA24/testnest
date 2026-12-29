@@ -55,8 +55,13 @@ export function LoginPage() {
       <SiteHeader />
       <main className="mx-auto flex max-w-md flex-col px-4 py-12 sm:py-16">
         <Card>
-          <CardHeader className="space-y-1">
-            <h1 className="font-serif text-3xl tracking-tight">Welcome back</h1>
+          <CardHeader className="space-y-3">
+            <img
+              src="/brand/testnest-name-logo.svg"
+              alt="TestNest"
+              className="h-7 w-auto self-start object-contain"
+            />
+            <h1 className="text-3xl font-extrabold tracking-tight text-leaf">Welcome back</h1>
             <CardTitle className="text-sm font-normal text-muted">
               Sign in to test ideas or view your startup reports.
             </CardTitle>
@@ -65,7 +70,7 @@ export function LoginPage() {
             {serverError && (
               <div
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+                className="rounded-lg border border-danger bg-white px-3.5 py-2.5 text-sm text-danger"
               >
                 {serverError}
               </div>
@@ -91,7 +96,7 @@ export function LoginPage() {
                   placeholder="you@example.com"
                   {...register('email')}
                 />
-                {errors.email && <p className="text-xs text-red-700">{errors.email.message}</p>}
+                {errors.email && <p className="text-xs text-danger">{errors.email.message}</p>}
               </div>
 
               <div className="space-y-1.5">
@@ -109,7 +114,7 @@ export function LoginPage() {
                   {...register('password')}
                 />
                 {errors.password && (
-                  <p className="text-xs text-red-700">{errors.password.message}</p>
+                  <p className="text-xs text-danger">{errors.password.message}</p>
                 )}
               </div>
 

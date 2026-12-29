@@ -6,7 +6,15 @@ import {
   REACTION_VALUES,
   type ReactionValue,
 } from '@testnest/shared';
-import { BadgeCheck, ClipboardCheck, Flag, ThumbsDown, ThumbsUp } from 'lucide-react';
+import {
+  BadgeCheck,
+  ClipboardCheck,
+  Flag,
+  HelpCircle,
+  ThumbsDown,
+  ThumbsUp,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
@@ -106,14 +114,29 @@ export function ReviewsSection({ idea, feedback, isFounder }: ReviewsSectionProp
             <div className="flex flex-wrap gap-2">
               {REACTION_VALUES.map((val) => {
                 const selected = feedback?.myReaction === val;
+                const Icon = val === 'USE' ? ThumbsUp : val === 'MAYBE' ? HelpCircle : X;
+                const styleClass =
+                  val === 'USE'
+                    ? selected
+                      ? 'bg-leaf text-white border-leaf'
+                      : 'bg-lime text-ink border-lime hover:bg-lime/90'
+                    : val === 'MAYBE'
+                      ? selected
+                        ? 'bg-leaf text-white border-leaf'
+                        : 'bg-lotus text-ink border-lotus hover:bg-lotus/80'
+                      : selected
+                        ? 'bg-leaf text-white border-leaf'
+                        : 'bg-white text-ink border-border hover:bg-petal';
                 return (
                   <Button
                     key={val}
                     size="sm"
-                    variant={selected ? 'default' : 'outline'}
+                    variant="outline"
                     disabled={!user || isFounder || idea.status !== 'LIVE' || busyReaction !== null}
                     onClick={() => void handleReact(val)}
+                    className={styleClass}
                   >
+                    <Icon className="h-4 w-4" />
                     {REACTION_LABELS[val]} ({counts[val]})
                   </Button>
                 );
@@ -158,13 +181,13 @@ export function ReviewsSection({ idea, feedback, isFounder }: ReviewsSectionProp
           {errorMsg && (
             <div
               role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+              className="rounded-lg border border-danger bg-white px-3 py-2 text-xs text-danger"
             >
               {errorMsg}
             </div>
           )}
           {notice && (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+            <div className="rounded-lg border border-lime bg-lime/25 px-3 py-2 text-xs text-ink">
               {notice}
             </div>
           )}

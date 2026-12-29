@@ -123,7 +123,7 @@ export function IdeaReportPage() {
         {actionError && (
           <div
             role="alert"
-            className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+            className="mb-4 rounded-lg border border-danger bg-white px-4 py-3 text-sm text-danger"
           >
             {actionError}
           </div>
@@ -183,7 +183,7 @@ export function IdeaReportPage() {
           </Card>
         ) : error || !data ? (
           <Card>
-            <CardContent className="py-10 text-sm text-red-700">
+            <CardContent className="py-10 text-sm text-danger">
               {error instanceof ApiClientError
                 ? error.message
                 : 'Unable to load this report right now.'}

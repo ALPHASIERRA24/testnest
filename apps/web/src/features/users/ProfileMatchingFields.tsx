@@ -127,7 +127,7 @@ export function ProfileMatchingFields({ values, onChange, errors }: ProfileMatch
               </option>
             ))}
           </datalist>
-          {errors?.city && <p className="text-xs text-red-700">{errors.city}</p>}
+          {errors?.city && <p className="text-xs text-danger">{errors.city}</p>}
         </div>
 
         <div className="space-y-1.5">
@@ -138,7 +138,7 @@ export function ProfileMatchingFields({ values, onChange, errors }: ProfileMatch
             value={values.state}
             onChange={(e) => onChange('state', e.target.value)}
           />
-          {errors?.state && <p className="text-xs text-red-700">{errors.state}</p>}
+          {errors?.state && <p className="text-xs text-danger">{errors.state}</p>}
         </div>
       </div>
 
@@ -182,7 +182,7 @@ export function ProfileMatchingFields({ values, onChange, errors }: ProfileMatch
             );
           })}
         </div>
-        {errors?.interests && <p className="text-xs text-red-700">{errors.interests}</p>}
+        {errors?.interests && <p className="text-xs text-danger">{errors.interests}</p>}
       </div>
 
       <div className="space-y-2">
@@ -209,7 +209,7 @@ export function ProfileMatchingFields({ values, onChange, errors }: ProfileMatch
             );
           })}
         </div>
-        {errors?.problems && <p className="text-xs text-red-700">{errors.problems}</p>}
+        {errors?.problems && <p className="text-xs text-danger">{errors.problems}</p>}
       </div>
 
       <div className="space-y-1.5 pt-1">
@@ -223,7 +223,7 @@ export function ProfileMatchingFields({ values, onChange, errors }: ProfileMatch
           onChange={(e) => onChange('bio', e.target.value)}
           className="flex w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         />
-        {errors?.bio && <p className="text-xs text-red-700">{errors.bio}</p>}
+        {errors?.bio && <p className="text-xs text-danger">{errors.bio}</p>}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -257,7 +257,7 @@ export function ProfileMatchingFields({ values, onChange, errors }: ProfileMatch
           value={values.linkedinUrl ?? ''}
           onChange={(e) => onChange('linkedinUrl', e.target.value)}
         />
-        {errors?.linkedinUrl && <p className="text-xs text-red-700">{errors.linkedinUrl}</p>}
+        {errors?.linkedinUrl && <p className="text-xs text-danger">{errors.linkedinUrl}</p>}
       </div>
     </div>
   );

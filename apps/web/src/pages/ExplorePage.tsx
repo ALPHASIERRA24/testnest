@@ -9,12 +9,12 @@ import {
   type IdeaTrack,
   type Sector,
 } from '@testnest/shared';
-import { Compass } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MobileNav } from '@/components/layout/MobileNav';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { Button } from '@/components/ui/button';
+import { BrandErrorAlert, BrandStatusState } from '@/components/ui/brand-state';
 import { Card, CardContent } from '@/components/ui/card';
 import { fetchExploreIdeas } from '@/features/ideas/api';
 import { IdeaCard } from '@/features/ideas/IdeaCard';
@@ -49,14 +49,14 @@ export function ExplorePage() {
       <main className="mx-auto max-w-content px-4 py-10 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-serif text-4xl tracking-tight">Explore Ideas</h1>
+            <h1 className="text-4xl font-extrabold tracking-tight">Explore Ideas</h1>
             <p className="mt-1 text-sm text-muted">
               Browse public startup ideas and prototypes open for honest feedback.
             </p>
           </div>
           <Link
             to="/ideas/new"
-            className="inline-flex h-10 items-center justify-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent/90"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-control bg-leaf px-4 text-sm font-bold text-white hover:bg-leaf/90"
           >
             Post an idea
           </Link>
@@ -119,44 +119,40 @@ export function ExplorePage() {
 
         <section className="mt-8">
           {isLoading ? (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {[1, 2, 3].map((n) => (
-                <Card key={n} className="h-56 animate-pulse bg-surface/60" />
-              ))}
-            </div>
-          ) : isError ? (
             <Card>
-              <CardContent className="py-10 text-center text-sm text-red-700">
-                Could not load ideas right now. Please try again.
+              <CardContent>
+                <BrandStatusState loading message="Loading ideas built for your match profile..." />
               </CardContent>
             </Card>
+          ) : isError ? (
+            <BrandErrorAlert message="Could not load ideas right now. Please try again." />
           ) : ideas.length === 0 ? (
             <Card>
-              <CardContent className="flex flex-col items-center gap-3 py-14 text-center">
-                <Compass className="h-8 w-8 text-muted" />
-                <p className="font-medium text-ink">No ideas match these filters yet.</p>
-                <p className="text-sm text-muted">
-                  Try clearing a filter or be the first founder to post in this sector.
-                </p>
-                <div className="flex gap-2 pt-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setCategory('');
-                      setStage('');
-                      setTrack('');
-                    }}
-                  >
-                    Clear filters
-                  </Button>
-                  <Link
-                    to="/ideas/new"
-                    className="inline-flex h-9 items-center justify-center rounded-lg bg-accent px-3 text-sm font-medium text-accent-foreground"
-                  >
-                    Post an idea
-                  </Link>
-                </div>
+              <CardContent>
+                <BrandStatusState message="No ideas match these filters yet.">
+                  <p className="text-xs text-muted">
+                    Try clearing a filter or be the first founder to post in this sector.
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-2 pt-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setCategory('');
+                        setStage('');
+                        setTrack('');
+                      }}
+                    >
+                      Clear filters
+                    </Button>
+                    <Link
+                      to="/ideas/new"
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-control bg-leaf px-4 text-sm font-bold text-white hover:bg-leaf/90"
+                    >
+                      Post an idea
+                    </Link>
+                  </div>
+                </BrandStatusState>
               </CardContent>
             </Card>
           ) : (

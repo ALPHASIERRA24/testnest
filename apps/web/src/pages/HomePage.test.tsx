@@ -48,11 +48,13 @@ describe('HomePage', () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.getAllByText('TestNest').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByAltText('TestNest').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('Where ideas get tested before they fly')).toBeInTheDocument();
     expect(
-      screen.getByText(/Know if your startup will work before you build it\./i),
+      screen.getByAltText(
+        'A bird with lotus-petal wings lifts off from a woven nest that still holds two eggs',
+      ),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Live Report Specimen/i)).toBeInTheDocument();
     expect(await screen.findByText('API Connected')).toBeInTheDocument();
   });
 });

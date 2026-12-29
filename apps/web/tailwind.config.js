@@ -7,22 +7,38 @@ export default {
   theme: {
     extend: {
       colors: {
-        canvas: '#F7F6F2',
-        ink: '#121417',
-        muted: '#5C626E',
-        accent: {
-          DEFAULT: 'var(--accent-primary)',
-          foreground: '#FFFFFF',
+        petal: 'var(--tn-petal)',
+        leaf: {
+          DEFAULT: 'var(--tn-leaf)',
+          foreground: 'var(--tn-white)',
         },
-        border: '#E4E2DA',
-        surface: '#FFFFFF',
+        lotus: 'var(--tn-lotus)',
+        lime: {
+          DEFAULT: 'var(--tn-lime)',
+          light: 'var(--tn-lime-light)',
+        },
+        raspberry: {
+          DEFAULT: 'var(--tn-raspberry)',
+          light: 'var(--tn-raspberry-light)',
+        },
+        danger: 'var(--tn-error)',
+        canvas: 'var(--tn-petal)',
+        ink: 'var(--tn-ink)',
+        muted: 'var(--tn-muted)',
+        accent: {
+          DEFAULT: 'var(--tn-leaf)',
+          foreground: 'var(--tn-white)',
+        },
+        border: 'var(--tn-border)',
+        surface: 'var(--tn-white)',
       },
       fontFamily: {
-        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
-        sans: ['"DM Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+        serif: ['var(--tn-font)'],
+        sans: ['var(--tn-font)'],
       },
       borderRadius: {
-        card: '12px',
+        card: '24px',
+        control: '14px',
       },
       maxWidth: {
         content: '1120px',

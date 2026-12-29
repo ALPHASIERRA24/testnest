@@ -216,7 +216,7 @@ export function SettingsPage() {
 
         {isError && (
           <Card>
-            <CardContent className="py-8 text-sm text-red-700">
+            <CardContent className="py-8 text-sm text-danger">
               Could not load your profile settings. Please refresh and try again.
             </CardContent>
           </Card>
@@ -225,14 +225,14 @@ export function SettingsPage() {
         {data && (
           <form onSubmit={handleSave} className="space-y-6" noValidate>
             {statusMessage && (
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+              <div className="rounded-lg border border-lime bg-lime/25 px-4 py-3 text-sm text-ink">
                 {statusMessage}
               </div>
             )}
             {errorMessage && (
               <div
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                className="rounded-lg border border-danger bg-white px-4 py-3 text-sm text-danger"
               >
                 {errorMessage}
               </div>
@@ -379,15 +379,15 @@ export function SettingsPage() {
                   type="button"
                   variant="outline"
                   onClick={() => setDeleteOpen((v) => !v)}
-                  className="text-red-700 hover:bg-red-50"
+                  className="text-danger hover:bg-petal"
                 >
                   <Trash2 className="h-4 w-4" /> Delete my account
                 </Button>
               </div>
 
               {deleteOpen && (
-                <div className="space-y-3 rounded-lg border border-red-200 bg-red-50/60 p-4">
-                  <p className="text-xs text-red-900">
+                <div className="space-y-3 rounded-lg border border-danger bg-white p-4">
+                  <p className="text-xs text-danger">
                     This permanently deletes your personal profile, login credentials, matches, and
                     notifications while preserving anonymized reviews in aggregate reports. Type{' '}
                     <strong>DELETE</strong> below to confirm.
@@ -404,7 +404,7 @@ export function SettingsPage() {
                       variant="outline"
                       disabled={deleting}
                       onClick={() => void handleDeleteAccount()}
-                      className="border-red-300 bg-red-700 text-white hover:bg-red-800"
+                      className="border-danger bg-danger text-white hover:bg-danger/90"
                     >
                       {deleting ? 'Deleting...' : 'Confirm permanent deletion'}
                     </Button>

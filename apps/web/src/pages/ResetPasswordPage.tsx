@@ -72,7 +72,7 @@ export function ResetPasswordPage() {
             {serverError && (
               <div
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+                className="rounded-lg border border-danger bg-white px-3.5 py-2.5 text-sm text-danger"
               >
                 {serverError}
               </div>
@@ -80,7 +80,7 @@ export function ResetPasswordPage() {
 
             {doneMessage ? (
               <div className="space-y-4">
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-900">
+                <div className="rounded-lg border border-lime bg-lime/25 px-3.5 py-2.5 text-sm text-ink">
                   {doneMessage}
                 </div>
                 <Link
@@ -107,7 +107,7 @@ export function ResetPasswordPage() {
                     {...resetForm.register('password')}
                   />
                   {resetForm.formState.errors.password && (
-                    <p className="text-xs text-red-700">
+                    <p className="text-xs text-danger">
                       {resetForm.formState.errors.password.message}
                     </p>
                   )}
@@ -136,7 +136,7 @@ export function ResetPasswordPage() {
                     {...forgotForm.register('email')}
                   />
                   {forgotForm.formState.errors.email && (
-                    <p className="text-xs text-red-700">
+                    <p className="text-xs text-danger">
                       {forgotForm.formState.errors.email.message}
                     </p>
                   )}
