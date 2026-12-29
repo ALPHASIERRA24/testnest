@@ -7,6 +7,7 @@ import { SiteHeader } from '@/components/layout/SiteHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { DeleteIdeaButton } from '@/features/ideas/DeleteIdeaButton';
 import { fetchFounderDashboard } from '@/features/reports/api';
 import { useAppMode } from '@/features/users/useMode';
 
@@ -223,6 +224,7 @@ export function DashboardPage() {
                               >
                                 Details
                               </Link>
+                              <DeleteIdeaButton ideaId={item.id} ideaTitle={item.title} />
                             </div>
                           </CardContent>
                         </Card>

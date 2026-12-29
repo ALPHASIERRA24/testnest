@@ -131,3 +131,16 @@ export async function getIdeaViewersController(
     next(err);
   }
 }
+
+export async function deleteIdeaController(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const result = await ideasService.deleteIdea(String(req.params.id ?? ''), req.authUser!);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}

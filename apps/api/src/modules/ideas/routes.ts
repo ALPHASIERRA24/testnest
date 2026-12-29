@@ -7,6 +7,7 @@ import {
   acceptTermsController,
   closeIdeaController,
   createIdeaController,
+  deleteIdeaController,
   exploreIdeasController,
   getIdeaDetailController,
   getIdeaViewersController,
@@ -44,5 +45,6 @@ ideasRouter.post(
   publishIdeaController,
 );
 ideasRouter.post('/:id/close', requireAuth, writeRateLimiter, closeIdeaController);
+ideasRouter.delete('/:id', requireAuth, writeRateLimiter, deleteIdeaController);
 ideasRouter.post('/:id/accept-terms', requireAuth, writeRateLimiter, acceptTermsController);
 ideasRouter.get('/:id/viewers', requireAuth, getIdeaViewersController);

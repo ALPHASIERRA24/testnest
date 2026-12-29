@@ -5,10 +5,14 @@ import { Link, useParams } from 'react-router-dom';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useAuth } from '@/features/auth/useAuth';
+import { fetchMyIdeas } from '@/features/ideas/api';
+import { DeleteIdeaButton } from '@/features/ideas/DeleteIdeaButton';
 import { fetchPublicProfile } from '@/features/users/api';
 
 export function PublicProfilePage() {
   const { username = '' } = useParams<{ username: string }>();
+  const { user } = useAuth();
 
   const {
     data: profile,
@@ -18,6 +22,14 @@ export function PublicProfilePage() {
     queryKey: ['users', 'public', username],
     queryFn: () => fetchPublicProfile(username),
     enabled: Boolean(username),
+  });
+
+  const isOwnProfile = Boolean(user && profile && user.username === profile.username);
+
+  const { data: myIdeasData } = useQuery({
+    queryKey: ['ideas', 'mine'],
+    queryFn: fetchMyIdeas,
+    enabled: isOwnProfile,
   });
 
   return (
@@ -145,17 +157,81 @@ export function PublicProfilePage() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Public Ideas</CardTitle>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <CardTitle>{isOwnProfile ? 'Posted Ideas' : 'Public Ideas'}</CardTitle>
+                    {isOwnProfile && (
+                      <Link to="/ideas/new" className="text-xs font-bold text-leaf hover:underline">
+                        + Post an idea
+                      </Link>
+                    )}
+                  </div>
                 </CardHeader>
                 <CardContent>
-                  {profile.ideas.length === 0 ? (
+                  {isOwnProfile ? (
+                    (myIdeasData?.items ?? []).length === 0 ? (
+                      <p className="text-sm text-muted">
+                        You haven&apos;t posted any ideas yet.{' '}
+                        <Link to="/ideas/new" className="font-medium text-leaf hover:underline">
+                          Post your first idea →
+                        </Link>
+                      </p>
+                    ) : (
+                      <ul className="space-y-3">
+                        {(myIdeasData?.items ?? []).map((idea) => (
+                          <li
+                            key={idea.id}
+                            className="space-y-3 rounded-lg border border-border p-3"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div className="space-y-1">
+                                <Link
+                                  to={`/ideas/${idea.id}`}
+                                  className="text-sm font-bold text-ink hover:text-leaf hover:underline"
+                                >
+                                  {idea.title}
+                                </Link>
+                                <p className="text-xs text-muted">{idea.pitch}</p>
+                              </div>
+                              <div className="flex flex-wrap gap-1.5">
+                                <Badge variant={idea.status === 'LIVE' ? 'success' : 'outline'}>
+                                  {idea.status}
+                                </Badge>
+                                {idea.visibility === 'PRIVATE' && (
+                                  <Badge variant="outline">PRIVATE</Badge>
+                                )}
+                                <Badge variant="outline">{SECTOR_LABELS[idea.category]}</Badge>
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Link
+                                to={
+                                  idea.status === 'DRAFT'
+                                    ? `/ideas/${idea.id}/edit`
+                                    : `/ideas/${idea.id}/report`
+                                }
+                                className="inline-flex h-8 items-center rounded-control border border-border bg-white px-3 text-xs font-medium text-ink hover:bg-petal"
+                              >
+                                {idea.status === 'DRAFT' ? 'Edit draft' : 'View report'}
+                              </Link>
+                              <DeleteIdeaButton ideaId={idea.id} ideaTitle={idea.title} />
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )
+                  ) : profile.ideas.length === 0 ? (
                     <p className="text-sm text-muted">No public ideas posted yet.</p>
                   ) : (
                     <ul className="space-y-3">
                       {profile.ideas.map((idea) => (
                         <li key={idea.id} className="rounded-lg border border-border p-3">
                           <div className="flex items-center justify-between gap-2">
-                            <p className="text-sm font-medium">{idea.title}</p>
+                            <Link
+                              to={`/ideas/${idea.id}`}
+                              className="text-sm font-medium text-ink hover:text-leaf hover:underline"
+                            >
+                              {idea.title}
+                            </Link>
                             <Badge variant="outline">{SECTOR_LABELS[idea.category]}</Badge>
                           </div>
                           <p className="mt-1 text-xs text-muted">{idea.pitch}</p>

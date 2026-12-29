@@ -252,5 +252,17 @@ describe('Ideas, Uploads & Search (/api/v1/ideas, /uploads, /search)', () => {
     const closeRes = await agent.post(`/api/v1/ideas/${publicId}/close`);
     expect(closeRes.status).toBe(200);
     expect(closeRes.body.idea.status).toBe('CLOSED');
+
+    // Non-owner cannot delete founder's idea
+    const forbiddenDel = await viewerAgent.delete(`/api/v1/ideas/${publicId}`);
+    expect(forbiddenDel.status).toBe(403);
+
+    // Founder can permanently delete their own idea
+    const delRes = await agent.delete(`/api/v1/ideas/${publicId}`);
+    expect(delRes.status).toBe(200);
+    expect(delRes.body.deletedId).toBe(publicId);
+
+    const afterDel = await agent.get(`/api/v1/ideas/${publicId}`);
+    expect(afterDel.status).toBe(404);
   });
 });

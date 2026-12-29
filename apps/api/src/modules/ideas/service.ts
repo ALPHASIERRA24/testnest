@@ -373,6 +373,32 @@ export async function closeIdea(ideaId: string, founderId: string) {
   return formatIdeaDetail(closed);
 }
 
+/** Permanently delete an idea (founder or admin only) and clean up orphan moderation reports. */
+export async function deleteIdea(ideaId: string, actor: AuthUser): Promise<{ deletedId: string }> {
+  const existing = await prisma.idea.findUnique({
+    where: { id: ideaId },
+    select: { id: true, founderId: true },
+  });
+
+  if (!existing) {
+    throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
+  }
+  if (existing.founderId !== actor.id && !actor.isAdmin) {
+    throw new AppError(403, 'FORBIDDEN', 'Only the founder can delete this idea');
+  }
+
+  await prisma.$transaction([
+    prisma.contentReport.deleteMany({
+      where: { targetType: 'IDEA', targetId: ideaId },
+    }),
+    prisma.idea.delete({
+      where: { id: ideaId },
+    }),
+  ]);
+
+  return { deletedId: ideaId };
+}
+
 export async function listMyIdeas(founderId: string): Promise<IdeaSummary[]> {
   const ideas = await prisma.idea.findMany({
     where: { founderId },

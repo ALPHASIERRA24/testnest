@@ -227,6 +227,12 @@ export async function closeIdea(id: string): Promise<IdeaDetail> {
   return data.idea;
 }
 
+export async function deleteIdea(id: string): Promise<{ deletedId: string }> {
+  return apiFetch<{ deletedId: string }>(`/api/v1/ideas/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
 export async function fetchUploadStatus(): Promise<{ configured: boolean }> {
   return apiFetch<{ configured: boolean }>('/api/v1/uploads/status');
 }
