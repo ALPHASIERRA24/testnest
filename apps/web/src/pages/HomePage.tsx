@@ -40,7 +40,7 @@ export function HomePage() {
   const { data: myIdeasData } = useQuery({
     queryKey: ['ideas', 'mine'],
     queryFn: fetchMyIdeas,
-    enabled: Boolean(user && user.onboardingCompleted),
+    enabled: Boolean(user && user.onboardingCompleted && mode === 'FOUNDER'),
   });
 
   const handleResend = async () => {
@@ -78,36 +78,56 @@ export function HomePage() {
                   Welcome back, {user.name ?? (user.username ? `@${user.username}` : 'builder')}.
                 </h1>
                 <p className="max-w-xl text-sm text-muted sm:text-base">
-                  Jump back into your matched validation feed, prototype weekly check-ins, or live
-                  founder reports.
+                  {mode === 'TESTER'
+                    ? 'Explore startups matched to your profile, submit structured reviews, and complete weekly prototype check-ins.'
+                    : 'Launch new validation rounds, read Sean Ellis PMF signals, and monitor prototype retention.'}
                 </p>
               </div>
 
               <div className="flex flex-wrap gap-2.5">
-                <Link
-                  to="/feed"
-                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent/90"
-                >
-                  <Sparkles className="h-4 w-4" /> Matched feed
-                </Link>
-                <Link
-                  to="/tests"
-                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink hover:bg-canvas"
-                >
-                  <ClipboardCheck className="h-4 w-4" /> My tests
-                </Link>
-                <Link
-                  to="/dashboard"
-                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink hover:bg-canvas"
-                >
-                  <BarChart3 className="h-4 w-4" /> Dashboard
-                </Link>
-                <Link
-                  to="/ideas/new"
-                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink hover:bg-canvas"
-                >
-                  <Plus className="h-4 w-4" /> Post idea
-                </Link>
+                {mode === 'TESTER' ? (
+                  <>
+                    <Link
+                      to="/feed"
+                      className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent/90"
+                    >
+                      <Sparkles className="h-4 w-4" /> Matched feed
+                    </Link>
+                    <Link
+                      to="/tests"
+                      className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink hover:bg-canvas"
+                    >
+                      <ClipboardCheck className="h-4 w-4" /> My tests
+                    </Link>
+                    <Link
+                      to="/explore"
+                      className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink hover:bg-canvas"
+                    >
+                      <Compass className="h-4 w-4" /> Explore
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/dashboard"
+                      className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent/90"
+                    >
+                      <BarChart3 className="h-4 w-4" /> Founder dashboard
+                    </Link>
+                    <Link
+                      to="/ideas/new"
+                      className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink hover:bg-canvas"
+                    >
+                      <Plus className="h-4 w-4" /> Post idea
+                    </Link>
+                    <Link
+                      to="/explore"
+                      className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink hover:bg-canvas"
+                    >
+                      <Compass className="h-4 w-4" /> Explore
+                    </Link>
+                  </>
+                )}
               </div>
             </section>
 
@@ -135,7 +155,57 @@ export function HomePage() {
               </div>
             )}
 
-            {myIdeasData && myIdeasData.items.length > 0 ? (
+            {mode === 'TESTER' ? (
+              <section className="grid gap-6 md:grid-cols-3">
+                <Card>
+                  <CardContent className="space-y-3 pt-6">
+                    <Sparkles className="h-5 w-5 text-accent" />
+                    <h2 className="font-serif text-2xl">Review matched startups</h2>
+                    <p className="text-sm text-muted">
+                      Discover ideas matched to your city, profession, and interests.
+                    </p>
+                    <Link
+                      to="/feed"
+                      className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline"
+                    >
+                      Open Matched Feed <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardContent className="space-y-3 pt-6">
+                    <ClipboardCheck className="h-5 w-5 text-accent" />
+                    <h2 className="font-serif text-2xl">Prototype check-ins</h2>
+                    <p className="text-sm text-muted">
+                      Complete Day 7, Day 14, and final-day check-ins on tests you joined.
+                    </p>
+                    <Link
+                      to="/tests"
+                      className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline"
+                    >
+                      Open My Tests <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardContent className="space-y-3 pt-6">
+                    <Bell className="h-5 w-5 text-accent" />
+                    <h2 className="font-serif text-2xl">Check-ins &amp; replies</h2>
+                    <p className="text-sm text-muted">
+                      Stay on top of reminder alerts, comment replies, and mentions.
+                    </p>
+                    <Link
+                      to="/notifications"
+                      className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline"
+                    >
+                      View notifications <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </CardContent>
+                </Card>
+              </section>
+            ) : myIdeasData && myIdeasData.items.length > 0 ? (
               <section className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h2 className="font-serif text-2xl tracking-tight">Your Ideas &amp; Drafts</h2>
@@ -156,24 +226,8 @@ export function HomePage() {
               <section className="grid gap-6 md:grid-cols-3">
                 <Card>
                   <CardContent className="space-y-3 pt-6">
-                    <Sparkles className="h-5 w-5 text-accent" />
-                    <h2 className="font-serif text-2xl">Review matched startups</h2>
-                    <p className="text-sm text-muted">
-                      Discover ideas matched to your city, profession, and interests.
-                    </p>
-                    <Link
-                      to="/feed"
-                      className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline"
-                    >
-                      Open Matched Feed <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardContent className="space-y-3 pt-6">
                     <FlaskConical className="h-5 w-5 text-accent" />
-                    <h2 className="font-serif text-2xl">Validate your own idea</h2>
+                    <h2 className="font-serif text-2xl">Post your first idea</h2>
                     <p className="text-sm text-muted">
                       Run a 7–14 day Theory test or a 30–60 day Prototype check-in study.
                     </p>
@@ -188,10 +242,26 @@ export function HomePage() {
 
                 <Card>
                   <CardContent className="space-y-3 pt-6">
-                    <Bell className="h-5 w-5 text-accent" />
-                    <h2 className="font-serif text-2xl">Check-ins &amp; replies</h2>
+                    <BarChart3 className="h-5 w-5 text-accent" />
+                    <h2 className="font-serif text-2xl">Track PMF reports</h2>
                     <p className="text-sm text-muted">
-                      Stay on top of prototype check-in milestones and discussion replies.
+                      Monitor Sean Ellis scores, audience segments, and sourced AI research.
+                    </p>
+                    <Link
+                      to="/dashboard"
+                      className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline"
+                    >
+                      Open Founder Dashboard <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardContent className="space-y-3 pt-6">
+                    <Bell className="h-5 w-5 text-accent" />
+                    <h2 className="font-serif text-2xl">Comments &amp; activity</h2>
+                    <p className="text-sm text-muted">
+                      See tester feedback, discussion comments, and moderation updates.
                     </p>
                     <Link
                       to="/notifications"

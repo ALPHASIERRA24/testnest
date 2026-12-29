@@ -15,7 +15,7 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,8 +26,30 @@ import { useAppMode } from '@/features/users/useMode';
 
 export function SiteHeader() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { user, logout, isLoggingOut } = useAuth();
   const { mode, setMode, canSwitch } = useAppMode();
+
+  const handleSwitchMode = (next: 'FOUNDER' | 'TESTER') => {
+    setMode(next);
+    if (
+      next === 'TESTER' &&
+      (pathname === '/dashboard' ||
+        pathname === '/ideas/new' ||
+        pathname.endsWith('/edit') ||
+        pathname.endsWith('/report'))
+    ) {
+      navigate('/feed');
+    } else if (
+      next === 'FOUNDER' &&
+      (pathname === '/feed' ||
+        pathname === '/tests' ||
+        pathname.endsWith('/review') ||
+        pathname.includes('/checkin/'))
+    ) {
+      navigate('/dashboard');
+    }
+  };
 
   const { data: notifData } = useQuery({
     queryKey: ['notifications'],
@@ -100,7 +122,7 @@ export function SiteHeader() {
             Explore
           </Link>
 
-          {user?.onboardingCompleted && (
+          {user?.onboardingCompleted && mode === 'TESTER' && (
             <>
               <Link
                 to="/feed"
@@ -116,14 +138,17 @@ export function SiteHeader() {
                 <ClipboardList className="h-4 w-4" />
                 Tests
               </Link>
-              <Link
-                to="/dashboard"
-                className="hidden items-center gap-1.5 text-sm font-medium text-muted hover:text-ink md:inline-flex"
-              >
-                <BarChart3 className="h-4 w-4" />
-                Dashboard
-              </Link>
             </>
+          )}
+
+          {user?.onboardingCompleted && mode === 'FOUNDER' && (
+            <Link
+              to="/dashboard"
+              className="hidden items-center gap-1.5 text-sm font-medium text-muted hover:text-ink sm:inline-flex"
+            >
+              <BarChart3 className="h-4 w-4" />
+              Dashboard
+            </Link>
           )}
         </div>
 
@@ -191,44 +216,50 @@ export function SiteHeader() {
             <>
               {user.onboardingCompleted && (
                 <>
-                  <Link
-                    to="/ideas/new"
-                    className="hidden h-9 items-center gap-1 rounded-lg bg-accent px-3 text-sm font-medium text-accent-foreground hover:bg-accent/90 sm:inline-flex"
-                  >
-                    <Plus className="h-4 w-4" />
-                    Post idea
-                  </Link>
+                  {mode === 'FOUNDER' && (
+                    <Link
+                      to="/ideas/new"
+                      className="hidden h-9 items-center gap-1 rounded-lg bg-accent px-3 text-sm font-medium text-accent-foreground hover:bg-accent/90 sm:inline-flex"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Post idea
+                    </Link>
+                  )}
 
-                  <div
-                    className="hidden items-center rounded-lg border border-border bg-canvas p-0.5 lg:inline-flex"
-                    role="group"
-                    aria-label="Workspace mode"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setMode('FOUNDER')}
-                      disabled={!canSwitch && mode !== 'FOUNDER'}
-                      className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                        mode === 'FOUNDER'
-                          ? 'bg-surface text-ink shadow-sm'
-                          : 'text-muted hover:text-ink disabled:opacity-40'
-                      }`}
+                  {canSwitch ? (
+                    <div
+                      className="hidden items-center rounded-lg border border-border bg-canvas p-0.5 sm:inline-flex"
+                      role="group"
+                      aria-label="Workspace mode"
                     >
-                      Founder
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMode('TESTER')}
-                      disabled={!canSwitch && mode !== 'TESTER'}
-                      className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                        mode === 'TESTER'
-                          ? 'bg-surface text-ink shadow-sm'
-                          : 'text-muted hover:text-ink disabled:opacity-40'
-                      }`}
-                    >
-                      Tester
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        onClick={() => handleSwitchMode('FOUNDER')}
+                        className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                          mode === 'FOUNDER'
+                            ? 'bg-surface text-ink shadow-sm'
+                            : 'text-muted hover:text-ink'
+                        }`}
+                      >
+                        Founder
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSwitchMode('TESTER')}
+                        className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                          mode === 'TESTER'
+                            ? 'bg-surface text-ink shadow-sm'
+                            : 'text-muted hover:text-ink'
+                        }`}
+                      >
+                        Tester
+                      </button>
+                    </div>
+                  ) : (
+                    <Badge variant="outline" className="hidden sm:inline-flex">
+                      {mode === 'FOUNDER' ? 'Founder' : 'Tester'}
+                    </Badge>
+                  )}
                 </>
               )}
 

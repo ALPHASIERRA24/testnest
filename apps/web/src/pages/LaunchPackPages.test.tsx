@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SiteHeader } from '@/components/layout/SiteHeader';
 import { ModeProvider } from '@/features/users/ModeProvider';
 import { AdminPage } from './AdminPage';
 import { NotificationsPage } from './NotificationsPage';
@@ -152,5 +153,67 @@ describe('v1 Launch Pack: NotificationsPage & AdminPage UI', () => {
     expect(await screen.findByText(/Target: Spam Crypto Offer/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Hide content/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Ban author/i })).toBeInTheDocument();
+  });
+
+  it('hides Founder navigation in Tester mode and switches cleanly for BOTH users', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('/api/v1/auth/me')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              user: {
+                id: 'both_1',
+                email: 'both@testnest.dev',
+                emailVerified: true,
+                username: 'dual_user',
+                name: 'Dual User',
+                avatarUrl: null,
+                role: 'BOTH',
+                onboardingCompleted: true,
+                isAdmin: false,
+                linkedinVerified: false,
+                reputation: 0,
+                reputationTier: 'NEW',
+                currentStreak: 0,
+                longestStreak: 0,
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ unreadCount: 0, notifications: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    });
+
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ModeProvider>
+          <MemoryRouter>
+            <SiteHeader />
+          </MemoryRouter>
+        </ModeProvider>
+      </QueryClientProvider>,
+    );
+
+    // Defaults to TESTER: Feed & Tests visible; Dashboard & Post idea hidden
+    expect(await screen.findByRole('link', { name: /^Feed$/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Tests$/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Dashboard$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Post idea/i })).not.toBeInTheDocument();
+
+    // Switch to FOUNDER: Dashboard & Post idea appear; Feed & Tests disappear
+    fireEvent.click(screen.getByRole('button', { name: /^Founder$/i }));
+    expect(screen.getByRole('link', { name: /^Dashboard$/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Post idea/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Feed$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Tests$/i })).not.toBeInTheDocument();
   });
 });
