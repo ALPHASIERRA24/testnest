@@ -15,6 +15,10 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+  DEMO_MODE: z
+    .string()
+    .optional()
+    .transform((v) => v?.trim().toLowerCase() === 'true'),
   WEB_URL: z.string().default('http://localhost:5173'),
   API_URL: z.string().default('http://localhost:4000'),
 
@@ -57,6 +61,13 @@ if (!parsed.success) {
 }
 
 export const env = parsed.data;
+
+export function isDemoModeEnabled(): boolean {
+  if (process.env.DEMO_MODE !== undefined) {
+    return process.env.DEMO_MODE.trim().toLowerCase() === 'true';
+  }
+  return env.DEMO_MODE;
+}
 
 export function getActiveDatabaseUrl(): string {
   if (env.NODE_ENV === 'test' && env.DATABASE_URL_TEST) {

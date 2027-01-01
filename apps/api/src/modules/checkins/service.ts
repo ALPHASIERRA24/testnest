@@ -1,5 +1,4 @@
 import type {
-  AuthUser,
   CheckInFrequency,
   CheckInState,
   JoinedCheckInItem,
@@ -7,6 +6,12 @@ import type {
   SubmitCheckInInput,
   TestParticipationItem,
 } from '@testnest/shared';
+import type { ServerAuthUser } from '../../lib/demo.js';
+import {
+  getDemoVisibilityWhere,
+  getDemoWriteFields,
+  getViewerDemoSessionId,
+} from '../../lib/demo.js';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { assertIdeaReadable } from '../feedback/access.js';
@@ -117,7 +122,7 @@ function formatParticipation(
 
 export async function joinPrototypeTest(
   ideaId: string,
-  viewer: AuthUser,
+  viewer: ServerAuthUser,
   options: { now?: Date } = {},
 ): Promise<{ participation: TestParticipationItem; alreadyJoined: boolean }> {
   const now = options.now ?? new Date();
@@ -135,12 +140,15 @@ export async function joinPrototypeTest(
     throw new AppError(403, 'SELF_JOIN_FORBIDDEN', 'Founders cannot join their own prototype test');
   }
 
+  const writeFields = getDemoWriteFields(viewer);
+
   const existing = await prisma.testParticipation.findUnique({
     where: {
-      ideaId_testerId_versionNumber: {
+      ideaId_testerId_versionNumber_demoSessionId: {
         ideaId: idea.id,
         testerId: viewer.id,
         versionNumber: idea.currentVersion,
+        demoSessionId: writeFields.demoSessionId,
       },
     },
     include: participationInclude,
@@ -162,10 +170,12 @@ export async function joinPrototypeTest(
       versionNumber: idea.currentVersion,
       joinedAt: now,
       status: 'ACTIVE',
+      ...writeFields,
       checkIns: {
         create: schedule.map((slot) => ({
           number: slot.number,
           dueAt: slot.dueAt,
+          ...writeFields,
         })),
       },
     },
@@ -179,19 +189,22 @@ export async function joinPrototypeTest(
 }
 
 export async function getMyTests(
-  viewerId: string,
+  viewerOrId: ServerAuthUser | string,
   options: { now?: Date } = {},
 ): Promise<MyTestsResponse> {
   const now = options.now ?? new Date();
+  const viewer = typeof viewerOrId === 'string' ? undefined : viewerOrId;
+  const viewerId = typeof viewerOrId === 'string' ? viewerOrId : viewerOrId.id;
+  const visibility = getDemoVisibilityWhere(viewer);
 
   const [participationsRaw, reviewsRaw] = await Promise.all([
     prisma.testParticipation.findMany({
-      where: { testerId: viewerId },
+      where: { testerId: viewerId, ...visibility },
       orderBy: { joinedAt: 'desc' },
       include: participationInclude,
     }),
     prisma.review.findMany({
-      where: { testerId: viewerId, status: 'VISIBLE' },
+      where: { testerId: viewerId, status: 'VISIBLE', ...visibility },
       orderBy: { createdAt: 'desc' },
       select: {
         id: true,
@@ -242,7 +255,7 @@ export async function getMyTests(
 
 export async function submitCheckIn(
   checkInId: string,
-  viewer: AuthUser,
+  viewer: ServerAuthUser,
   input: SubmitCheckInInput,
   options: { now?: Date } = {},
 ): Promise<{
@@ -262,7 +275,10 @@ export async function submitCheckIn(
     },
   });
 
-  if (!existing) {
+  if (
+    !existing ||
+    (existing.isDemoContent && existing.demoSessionId !== getViewerDemoSessionId(viewer))
+  ) {
     throw new AppError(404, 'CHECKIN_NOT_FOUND', 'Check-in not found');
   }
 
@@ -295,6 +311,7 @@ export async function submitCheckIn(
 
   const nextParticipationStatus = allOthersCompleted ? 'COMPLETED' : existing.participation.status;
 
+  const writeFields = getDemoWriteFields(viewer);
   const updated = await prisma.$transaction(async (tx) => {
     const ci = await tx.checkIn.update({
       where: { id: existing.id },
@@ -310,10 +327,11 @@ export async function submitCheckIn(
 
     await tx.reaction.upsert({
       where: {
-        ideaId_userId_versionNumber: {
+        ideaId_userId_versionNumber_demoSessionId: {
           ideaId: existing.participation.ideaId,
           userId: viewer.id,
           versionNumber: existing.participation.versionNumber,
+          demoSessionId: writeFields.demoSessionId,
         },
       },
       update: { value: input.reaction },
@@ -322,6 +340,7 @@ export async function submitCheckIn(
         userId: viewer.id,
         versionNumber: existing.participation.versionNumber,
         value: input.reaction,
+        ...writeFields,
       },
     });
 

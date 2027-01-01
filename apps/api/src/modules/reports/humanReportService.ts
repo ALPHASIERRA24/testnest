@@ -4,27 +4,35 @@ import type {
   FounderDashboardResponse,
   HumanReportData,
 } from '@testnest/shared';
+import type { ServerAuthUser } from '../../lib/demo.js';
+import { getDemoVisibilityWhere, getViewerDemoSessionId } from '../../lib/demo.js';
 import { generateOpaqueToken } from '../../lib/jwt.js';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { buildHumanReport } from './buildHumanReport.js';
 
-export async function getFounderDashboard(userId: string): Promise<FounderDashboardResponse> {
+export async function getFounderDashboard(
+  viewerOrId: ServerAuthUser | string,
+): Promise<FounderDashboardResponse> {
+  const viewer = typeof viewerOrId === 'string' ? undefined : viewerOrId;
+  const userId = typeof viewerOrId === 'string' ? viewerOrId : viewerOrId.id;
+  const visibility = getDemoVisibilityWhere(viewer);
+
   const ideas = await prisma.idea.findMany({
-    where: { founderId: userId },
+    where: { founderId: userId, ...visibility },
     orderBy: { createdAt: 'desc' },
     include: {
       _count: {
         select: {
-          views: true,
+          views: { where: visibility },
           matches: true,
-          reactions: true,
-          reviews: true,
-          comments: true,
+          reactions: { where: visibility },
+          reviews: { where: visibility },
+          comments: { where: visibility },
         },
       },
       reviews: {
-        where: { status: 'VISIBLE' },
+        where: { status: 'VISIBLE', ...visibility },
         select: {
           versionNumber: true,
           disappointment: true,
@@ -32,6 +40,7 @@ export async function getFounderDashboard(userId: string): Promise<FounderDashbo
         },
       },
       participations: {
+        where: visibility,
         select: {
           versionNumber: true,
           status: true,
@@ -103,6 +112,7 @@ async function loadIdeaReportData(
   ideaId: string,
   requestedVersion: number | undefined,
   anonymize: boolean,
+  viewer?: ServerAuthUser,
 ): Promise<HumanReportData> {
   const idea = await prisma.idea.findUnique({
     where: { id: ideaId },
@@ -121,7 +131,7 @@ async function loadIdeaReportData(
     },
   });
 
-  if (!idea) {
+  if (!idea || (idea.isDemoContent && idea.demoSessionId !== getViewerDemoSessionId(viewer))) {
     throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
   }
 
@@ -133,13 +143,14 @@ async function loadIdeaReportData(
     throw new AppError(404, 'VERSION_NOT_FOUND', `Round ${versionNumber} was not found`);
   }
 
+  const visibility = getDemoVisibilityWhere(viewer);
   const [reactions, reviews, participations, aiSummaryRow] = await Promise.all([
     prisma.reaction.findMany({
-      where: { ideaId: idea.id, versionNumber },
+      where: { ideaId: idea.id, versionNumber, ...visibility },
       select: { value: true },
     }),
     prisma.review.findMany({
-      where: { ideaId: idea.id, versionNumber, status: 'VISIBLE' },
+      where: { ideaId: idea.id, versionNumber, status: 'VISIBLE', ...visibility },
       select: {
         id: true,
         mainBenefit: true,
@@ -168,7 +179,7 @@ async function loadIdeaReportData(
     }),
     idea.track === 'PROTOTYPE'
       ? prisma.testParticipation.findMany({
-          where: { ideaId: idea.id, versionNumber },
+          where: { ideaId: idea.id, versionNumber, ...visibility },
           select: {
             checkIns: {
               select: {
@@ -220,15 +231,15 @@ async function loadIdeaReportData(
 
 export async function getFounderIdeaReport(
   ideaId: string,
-  viewer: AuthUser,
+  viewer: ServerAuthUser,
   requestedVersion?: number,
 ): Promise<HumanReportData> {
   const idea = await prisma.idea.findUnique({
     where: { id: ideaId },
-    select: { id: true, founderId: true },
+    select: { id: true, founderId: true, isDemoContent: true, demoSessionId: true },
   });
 
-  if (!idea) {
+  if (!idea || (idea.isDemoContent && idea.demoSessionId !== getViewerDemoSessionId(viewer))) {
     throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
   }
 
@@ -236,7 +247,7 @@ export async function getFounderIdeaReport(
     throw new AppError(403, 'FORBIDDEN', 'Only the founder can view this idea report');
   }
 
-  return loadIdeaReportData(idea.id, requestedVersion, false);
+  return loadIdeaReportData(idea.id, requestedVersion, false, viewer);
 }
 
 export async function createShareLink(ideaId: string, viewer: AuthUser) {

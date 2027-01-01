@@ -18,6 +18,7 @@ import { SiteHeader } from '@/components/layout/SiteHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { DemoButtons } from '@/features/auth/DemoButtons';
 import { resendVerificationEmail } from '@/features/auth/api';
 import { useAuth } from '@/features/auth/useAuth';
 import { fetchMyIdeas } from '@/features/ideas/api';
@@ -378,6 +379,8 @@ export function HomePage() {
                         Test an idea
                       </Link>
                     </div>
+
+                    <DemoButtons variant="hero" />
                   </div>
 
                   {/* Right column: opening-picture.svg */}

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, CheckCircle2, EyeOff, ShieldAlert } from 'lucide-react';
+import { Ban, CheckCircle2, EyeOff, RotateCcw, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { MobileNav } from '@/components/layout/MobileNav';
 import { SiteHeader } from '@/components/layout/SiteHeader';
@@ -7,13 +7,20 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/features/auth/useAuth';
-import { fetchAdminReports, fetchAdminStats, resolveAdminReport } from '@/features/launch/api';
+import {
+  fetchAdminReports,
+  fetchAdminStats,
+  resolveAdminReport,
+  triggerAdminDemoReset,
+} from '@/features/launch/api';
 import { ApiClientError } from '@/lib/api';
 
 export function AdminPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [resettingDemo, setResettingDemo] = useState(false);
+  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const isAdmin = Boolean(user?.isAdmin);
@@ -43,15 +50,43 @@ export function AdminPage() {
     }
   };
 
+  const handleDemoReset = async () => {
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    setResettingDemo(true);
+    try {
+      await triggerAdminDemoReset();
+      setNoticeMsg('Demo visitor data wiped and Indian demo seed restored.');
+      await queryClient.invalidateQueries();
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : 'Unable to reset demo data.');
+    } finally {
+      setResettingDemo(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-canvas pb-20 text-ink md:pb-12">
       <SiteHeader />
       <main className="mx-auto max-w-content px-4 py-10 sm:px-6">
-        <div className="mb-8 space-y-1">
-          <h1 className="font-serif text-4xl tracking-tight">Admin Moderation</h1>
-          <p className="text-sm text-muted">
-            Review flagged ideas, reviews, comments, and accounts across TestNest.
-          </p>
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="font-serif text-4xl tracking-tight">Admin Moderation</h1>
+            <p className="text-sm text-muted">
+              Review flagged ideas, reviews, comments, and accounts across TestNest.
+            </p>
+          </div>
+          {isAdmin && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={resettingDemo}
+              onClick={() => void handleDemoReset()}
+            >
+              <RotateCcw className="h-4 w-4" />
+              {resettingDemo ? 'Resetting demo data...' : 'Reset demo data now'}
+            </Button>
+          )}
         </div>
 
         {!isAdmin ? (
@@ -63,6 +98,11 @@ export function AdminPage() {
           </Card>
         ) : (
           <div className="space-y-8">
+            {noticeMsg && (
+              <div className="rounded-lg border border-lime bg-lime/25 px-4 py-3 text-sm text-ink">
+                {noticeMsg}
+              </div>
+            )}
             {errorMsg && (
               <div
                 role="alert"

@@ -1,5 +1,7 @@
+import crypto from 'node:crypto';
 import type { CookieOptions, NextFunction, Request, Response } from 'express';
 import type {
+  DemoLoginInput,
   ForgotPasswordInput,
   LoginInput,
   ResetPasswordInput,
@@ -7,6 +9,7 @@ import type {
   VerifyEmailInput,
 } from '@testnest/shared';
 import { env } from '../../config/env.js';
+import { DEMO_SESSION_COOKIE_NAME } from '../../lib/demo.js';
 import { generateOpaqueToken } from '../../lib/jwt.js';
 import {
   ACCESS_COOKIE_NAME,
@@ -59,6 +62,16 @@ function setSessionCookies(res: Response, accessToken: string, refreshToken: str
   res.cookie(REFRESH_COOKIE_NAME, refreshToken, getRefreshCookieOptions());
 }
 
+function getDemoSessionCookieOptions(): CookieOptions {
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 24 * 60 * 60 * 1000,
+  };
+}
+
 function clearSessionCookies(res: Response): void {
   res.clearCookie(ACCESS_COOKIE_NAME, {
     httpOnly: true,
@@ -72,6 +85,12 @@ function clearSessionCookies(res: Response): void {
     sameSite: 'lax',
     path: '/api/v1/auth',
   });
+  res.clearCookie(DEMO_SESSION_COOKIE_NAME, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: 'lax',
+    path: '/',
+  });
 }
 
 export async function signupController(
@@ -83,6 +102,22 @@ export async function signupController(
     const result = await authService.signup(req.body as SignupInput);
     setSessionCookies(res, result.accessToken, result.refreshToken);
     res.status(201).json({ user: result.user });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function demoLoginController(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const { as } = req.body as DemoLoginInput;
+    const result = await authService.demoLogin(as);
+    setSessionCookies(res, result.accessToken, result.refreshToken);
+    res.cookie(DEMO_SESSION_COOKIE_NAME, crypto.randomUUID(), getDemoSessionCookieOptions());
+    res.status(200).json({ user: result.user });
   } catch (err) {
     next(err);
   }
@@ -189,7 +224,12 @@ export async function resetPasswordController(
 }
 
 export function meController(req: Request, res: Response): void {
-  res.status(200).json({ user: req.authUser });
+  if (!req.authUser) {
+    res.status(200).json({ user: null });
+    return;
+  }
+  const { demoSessionId: _sid, ...publicUser } = req.authUser;
+  res.status(200).json({ user: publicUser });
 }
 
 export function providersController(_req: Request, res: Response): void {

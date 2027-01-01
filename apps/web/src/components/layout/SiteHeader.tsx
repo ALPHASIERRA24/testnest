@@ -352,6 +352,18 @@ export function SiteHeader() {
           )}
         </nav>
       </div>
+
+      {user?.isDemo && (
+        <div
+          role="status"
+          className="border-t border-leaf/15 bg-lotus/80 px-4 py-1.5 text-center text-xs font-medium text-ink"
+        >
+          <span>You&apos;re exploring a demo account. Data resets daily. </span>
+          <Link to="/signup" className="font-bold text-leaf underline hover:text-ink">
+            Sign up free
+          </Link>
+        </div>
+      )}
     </header>
   );
 }

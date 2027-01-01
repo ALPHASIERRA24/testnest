@@ -1,11 +1,12 @@
-import type { AuthUser } from '@testnest/shared';
+import type { ServerAuthUser } from '../../lib/demo.js';
+import { getDemoWriteFields, getViewerDemoSessionId } from '../../lib/demo.js';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { MATCH_THRESHOLD } from '../matching/scoreMatch.js';
 
 export async function assertIdeaReadable(
   ideaId: string,
-  viewer?: AuthUser,
+  viewer?: ServerAuthUser,
   options: { requireLive?: boolean } = {},
 ) {
   const idea = await prisma.idea.findUnique({
@@ -18,6 +19,10 @@ export async function assertIdeaReadable(
   });
 
   if (!idea) {
+    throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
+  }
+
+  if (idea.isDemoContent && idea.demoSessionId !== getViewerDemoSessionId(viewer)) {
     throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
   }
 
@@ -56,9 +61,14 @@ export async function assertIdeaReadable(
       );
     }
 
+    const { demoSessionId } = getDemoWriteFields(viewer);
     const acceptance = await prisma.confidentialityAcceptance.findUnique({
       where: {
-        ideaId_userId: { ideaId: idea.id, userId: viewer.id },
+        ideaId_userId_demoSessionId: {
+          ideaId: idea.id,
+          userId: viewer.id,
+          demoSessionId,
+        },
       },
       select: { acceptedAt: true },
     });

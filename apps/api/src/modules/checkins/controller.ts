@@ -22,7 +22,7 @@ export async function getMyTestsController(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const result = await checkinsService.getMyTests(req.authUser!.id);
+    const result = await checkinsService.getMyTests(req.authUser!);
     res.status(200).json(result);
   } catch (err) {
     next(err);

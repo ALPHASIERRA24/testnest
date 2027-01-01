@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DemoButtons } from '@/features/auth/DemoButtons';
 import { OAuthButtons } from '@/features/auth/OAuthButtons';
 import { useAuth } from '@/features/auth/useAuth';
 import { ApiClientError } from '@/lib/api';
@@ -85,6 +86,8 @@ export function LoginPage() {
                 {serverError}
               </div>
             )}
+
+            <DemoButtons variant="card" />
 
             <OAuthButtons mode="login" />
 

@@ -69,7 +69,7 @@ export async function getPublicProfileController(
 ): Promise<void> {
   try {
     const username = String(req.params.username ?? '');
-    const profile = await usersService.getPublicProfile(username, req.authUser?.id);
+    const profile = await usersService.getPublicProfile(username, req.authUser);
     res.status(200).json({ profile });
   } catch (err) {
     next(err);

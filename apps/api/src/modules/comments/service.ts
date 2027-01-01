@@ -1,5 +1,11 @@
-import type { AuthUser, CreateCommentInput } from '@testnest/shared';
+import type { CreateCommentInput } from '@testnest/shared';
 import { COMMENT_EDIT_WINDOW_MINUTES, MAX_COMMENTS_PER_HOUR } from '@testnest/shared';
+import type { ServerAuthUser } from '../../lib/demo.js';
+import {
+  getDemoVisibilityWhere,
+  getDemoWriteFields,
+  getViewerDemoSessionId,
+} from '../../lib/demo.js';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { assertIdeaReadable } from '../feedback/access.js';
@@ -22,39 +28,50 @@ function extractMentionUsernames(body: string): string[] {
   return Array.from(unique);
 }
 
-export async function listIdeaComments(ideaId: string, sort: 'top' | 'new', viewer?: AuthUser) {
+export async function listIdeaComments(
+  ideaId: string,
+  sort: 'top' | 'new',
+  viewer?: ServerAuthUser,
+) {
   const idea = await assertIdeaReadable(ideaId, viewer);
+  const visibility = getDemoVisibilityWhere(viewer);
+  const { demoSessionId } = getDemoWriteFields(viewer);
 
   const comments = await prisma.comment.findMany({
     where: {
       ideaId: idea.id,
       parentId: null,
-      OR: [
-        { status: 'VISIBLE' },
+      AND: [
+        visibility,
         {
-          status: 'DELETED',
-          replies: { some: { status: 'VISIBLE' } },
+          OR: [
+            { status: 'VISIBLE' },
+            {
+              status: 'DELETED',
+              replies: { some: { status: 'VISIBLE', ...visibility } },
+            },
+          ],
         },
       ],
     },
     include: {
       author: { select: COMMENT_AUTHOR_SELECT },
-      _count: { select: { votes: true } },
+      _count: { select: { votes: { where: visibility } } },
       votes: viewer
         ? {
-            where: { userId: viewer.id },
+            where: { userId: viewer.id, demoSessionId },
             select: { id: true },
           }
         : false,
       replies: {
-        where: { status: 'VISIBLE' },
+        where: { status: 'VISIBLE', ...visibility },
         orderBy: { createdAt: 'asc' },
         include: {
           author: { select: COMMENT_AUTHOR_SELECT },
-          _count: { select: { votes: true } },
+          _count: { select: { votes: { where: visibility } } },
           votes: viewer
             ? {
-                where: { userId: viewer.id },
+                where: { userId: viewer.id, demoSessionId },
                 select: { id: true },
               }
             : false,
@@ -120,14 +137,21 @@ export async function listIdeaComments(ideaId: string, sort: 'top' | 'new', view
   return { comments: formatted };
 }
 
-export async function createComment(ideaId: string, author: AuthUser, input: CreateCommentInput) {
+export async function createComment(
+  ideaId: string,
+  author: ServerAuthUser,
+  input: CreateCommentInput,
+) {
   const idea = await assertIdeaReadable(ideaId, author);
+  const visibility = getDemoVisibilityWhere(author);
+  const writeFields = getDemoWriteFields(author);
 
   const hourAgo = new Date(Date.now() - 60 * 60 * 1000);
   const recentCount = await prisma.comment.count({
     where: {
       authorId: author.id,
       createdAt: { gte: hourAgo },
+      ...visibility,
     },
   });
   if (recentCount >= MAX_COMMENTS_PER_HOUR) {
@@ -142,9 +166,22 @@ export async function createComment(ideaId: string, author: AuthUser, input: Cre
   if (input.parentId) {
     const found = await prisma.comment.findUnique({
       where: { id: input.parentId },
-      select: { id: true, ideaId: true, parentId: true, authorId: true, status: true },
+      select: {
+        id: true,
+        ideaId: true,
+        parentId: true,
+        authorId: true,
+        status: true,
+        isDemoContent: true,
+        demoSessionId: true,
+      },
     });
-    if (!found || found.ideaId !== idea.id || found.status !== 'VISIBLE') {
+    if (
+      !found ||
+      found.ideaId !== idea.id ||
+      found.status !== 'VISIBLE' ||
+      (found.isDemoContent && found.demoSessionId !== getViewerDemoSessionId(author))
+    ) {
       throw new AppError(404, 'PARENT_COMMENT_NOT_FOUND', 'Parent comment not found');
     }
 
@@ -174,6 +211,7 @@ export async function createComment(ideaId: string, author: AuthUser, input: Cre
         authorId: author.id,
         parentId: parentComment?.id ?? null,
         body: input.body,
+        ...writeFields,
       },
       include: {
         author: { select: COMMENT_AUTHOR_SELECT },
@@ -194,6 +232,7 @@ export async function createComment(ideaId: string, author: AuthUser, input: Cre
             commentId: comment.id,
             actorUsername: author.username,
           },
+          ...writeFields,
         },
       });
     }
@@ -210,6 +249,7 @@ export async function createComment(ideaId: string, author: AuthUser, input: Cre
             commentId: comment.id,
             actorUsername: author.username,
           },
+          ...writeFields,
         },
       });
     }
@@ -227,6 +267,7 @@ export async function createComment(ideaId: string, author: AuthUser, input: Cre
             commentId: comment.id,
             actorUsername: author.username,
           },
+          ...writeFields,
         },
       });
     }
@@ -251,7 +292,7 @@ export async function createComment(ideaId: string, author: AuthUser, input: Cre
   };
 }
 
-export async function updateComment(commentId: string, viewer: AuthUser, body: string) {
+export async function updateComment(commentId: string, viewer: ServerAuthUser, body: string) {
   const comment = await prisma.comment.findUnique({
     where: { id: commentId },
     select: {
@@ -259,10 +300,16 @@ export async function updateComment(commentId: string, viewer: AuthUser, body: s
       authorId: true,
       status: true,
       createdAt: true,
+      isDemoContent: true,
+      demoSessionId: true,
     },
   });
 
-  if (!comment || comment.status === 'DELETED') {
+  if (
+    !comment ||
+    comment.status === 'DELETED' ||
+    (comment.isDemoContent && comment.demoSessionId !== getViewerDemoSessionId(viewer))
+  ) {
     throw new AppError(404, 'COMMENT_NOT_FOUND', 'Comment not found');
   }
 
@@ -299,13 +346,17 @@ export async function updateComment(commentId: string, viewer: AuthUser, body: s
   };
 }
 
-export async function deleteComment(commentId: string, viewer: AuthUser) {
+export async function deleteComment(commentId: string, viewer: ServerAuthUser) {
   const comment = await prisma.comment.findUnique({
     where: { id: commentId },
-    select: { id: true, authorId: true, status: true },
+    select: { id: true, authorId: true, status: true, isDemoContent: true, demoSessionId: true },
   });
 
-  if (!comment || comment.status === 'DELETED') {
+  if (
+    !comment ||
+    comment.status === 'DELETED' ||
+    (comment.isDemoContent && comment.demoSessionId !== getViewerDemoSessionId(viewer))
+  ) {
     throw new AppError(404, 'COMMENT_NOT_FOUND', 'Comment not found');
   }
 
@@ -321,37 +372,48 @@ export async function deleteComment(commentId: string, viewer: AuthUser) {
   return { deleted: true };
 }
 
-export async function voteComment(commentId: string, viewer: AuthUser, upvote: boolean) {
+export async function voteComment(commentId: string, viewer: ServerAuthUser, upvote: boolean) {
   const comment = await prisma.comment.findUnique({
     where: { id: commentId },
-    select: { id: true, ideaId: true, status: true },
+    select: { id: true, ideaId: true, status: true, isDemoContent: true, demoSessionId: true },
   });
 
-  if (!comment || comment.status !== 'VISIBLE') {
+  if (
+    !comment ||
+    comment.status !== 'VISIBLE' ||
+    (comment.isDemoContent && comment.demoSessionId !== getViewerDemoSessionId(viewer))
+  ) {
     throw new AppError(404, 'COMMENT_NOT_FOUND', 'Comment not found');
   }
 
   await assertIdeaReadable(comment.ideaId, viewer);
+  const writeFields = getDemoWriteFields(viewer);
+  const visibility = getDemoVisibilityWhere(viewer);
 
   if (upvote) {
     await prisma.commentVote.upsert({
       where: {
-        commentId_userId: { commentId: comment.id, userId: viewer.id },
+        commentId_userId_demoSessionId: {
+          commentId: comment.id,
+          userId: viewer.id,
+          demoSessionId: writeFields.demoSessionId,
+        },
       },
       create: {
         commentId: comment.id,
         userId: viewer.id,
+        ...writeFields,
       },
       update: {},
     });
   } else {
     await prisma.commentVote.deleteMany({
-      where: { commentId: comment.id, userId: viewer.id },
+      where: { commentId: comment.id, userId: viewer.id, demoSessionId: writeFields.demoSessionId },
     });
   }
 
   const upvotes = await prisma.commentVote.count({
-    where: { commentId: comment.id },
+    where: { commentId: comment.id, ...visibility },
   });
 
   return {

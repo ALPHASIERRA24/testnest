@@ -5,8 +5,10 @@ import {
   type AdminResolveReportInput,
   type AdminStatsResponse,
 } from '@testnest/shared';
+import { resetDemoData } from '../../lib/demoSeed.js';
 import { prisma } from '../../lib/prisma.js';
 import { requireAuth } from '../../middleware/auth.js';
+import { blockDemoUsers } from '../../middleware/demo.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { writeRateLimiter } from '../../middleware/rateLimit.js';
 import { validateBody } from '../../middleware/validate.js';
@@ -20,14 +22,14 @@ function requireAdmin(req: Request, _res: Response, next: NextFunction): void {
 }
 
 export const adminRouter = Router();
-adminRouter.use(requireAuth, requireAdmin);
+adminRouter.use(requireAuth, blockDemoUsers, requireAdmin);
 
 adminRouter.get('/stats', async (_req, res, next) => {
   try {
     const [usersCount, ideasCount, reviewsCount, openReportsCount] = await Promise.all([
-      prisma.user.count({ where: { deletedAt: null } }),
-      prisma.idea.count(),
-      prisma.review.count(),
+      prisma.user.count({ where: { deletedAt: null, isDemo: false } }),
+      prisma.idea.count({ where: { isDemoContent: false } }),
+      prisma.review.count({ where: { isDemoContent: false } }),
       prisma.contentReport.count({ where: { status: 'OPEN' } }),
     ]);
 
@@ -228,3 +230,12 @@ adminRouter.patch(
     }
   },
 );
+
+adminRouter.post('/demo-reset', writeRateLimiter, async (_req, res, next) => {
+  try {
+    const result = await resetDemoData(prisma);
+    res.status(200).json({ ok: true, ...result });
+  } catch (err) {
+    next(err);
+  }
+});

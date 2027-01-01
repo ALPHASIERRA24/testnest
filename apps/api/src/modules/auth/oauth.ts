@@ -1,5 +1,5 @@
 import type { AuthProvider } from '@testnest/shared';
-import { env } from '../../config/env.js';
+import { env, isDemoModeEnabled } from '../../config/env.js';
 import { AppError } from '../../middleware/errorHandler.js';
 
 export interface OAuthProfile {
@@ -52,7 +52,7 @@ export function getAvailableProviders() {
   const google = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
   const github = Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET);
   const linkedin = Boolean(env.LINKEDIN_CLIENT_ID && env.LINKEDIN_CLIENT_SECRET);
-  return { google, github, linkedin };
+  return { google, github, linkedin, demoMode: isDemoModeEnabled() };
 }
 
 export function parseProviderParam(raw: string): AuthProvider | null {

@@ -3,6 +3,7 @@ import {
   authUserSchema,
   type AuthProviders,
   type AuthUser,
+  type DemoLoginInput,
   type ForgotPasswordInput,
   type LoginInput,
   type ResetPasswordInput,
@@ -39,6 +40,14 @@ export async function loginWithEmail(input: LoginInput): Promise<AuthUser> {
   const data = await apiFetch<{ user: unknown }>('/api/v1/auth/login', {
     method: 'POST',
     body: JSON.stringify(input),
+  });
+  return authUserSchema.parse(data.user);
+}
+
+export async function loginAsDemo(as: DemoLoginInput['as']): Promise<AuthUser> {
+  const data = await apiFetch<{ user: unknown }>('/api/v1/auth/demo-login', {
+    method: 'POST',
+    body: JSON.stringify({ as }),
   });
   return authUserSchema.parse(data.user);
 }

@@ -1,5 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { AuthUser } from '@testnest/shared';
+import type { ServerAuthUser } from '../lib/demo.js';
+import { DEMO_SESSION_COOKIE_NAME } from '../lib/demo.js';
 import { verifyAccessToken } from '../lib/jwt.js';
 import { prisma } from '../lib/prisma.js';
 import { AppError } from './errorHandler.js';
@@ -18,6 +20,7 @@ export const USER_SELECT = {
   role: true,
   onboardingCompleted: true,
   isAdmin: true,
+  isDemo: true,
   isBanned: true,
   linkedinVerified: true,
   reputation: true,
@@ -37,6 +40,7 @@ export type SelectedUser = {
   role: AuthUser['role'];
   onboardingCompleted: boolean;
   isAdmin: boolean;
+  isDemo: boolean;
   isBanned: boolean;
   linkedinVerified: boolean;
   reputation: number;
@@ -57,6 +61,7 @@ export function toAuthUser(user: SelectedUser): AuthUser {
     role: user.role,
     onboardingCompleted: user.onboardingCompleted,
     isAdmin: user.isAdmin,
+    isDemo: user.isDemo,
     linkedinVerified: user.linkedinVerified,
     reputation: user.reputation,
     reputationTier: user.reputationTier,
@@ -65,11 +70,20 @@ export function toAuthUser(user: SelectedUser): AuthUser {
   };
 }
 
+function attachDemoSession(req: Request, user: SelectedUser): ServerAuthUser {
+  const authUser = toAuthUser(user);
+  if (!user.isDemo) return authUser;
+  const rawSid = req.cookies?.[DEMO_SESSION_COOKIE_NAME];
+  const demoSessionId =
+    typeof rawSid === 'string' && rawSid.trim().length > 0 ? rawSid.trim() : 'demo-shared';
+  return { ...authUser, demoSessionId };
+}
+
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
-      authUser?: AuthUser;
+      authUser?: ServerAuthUser;
     }
   }
 }
@@ -107,7 +121,7 @@ export async function optionalAuth(
     });
 
     if (user && !user.deletedAt && !user.isBanned) {
-      req.authUser = toAuthUser(user);
+      req.authUser = attachDemoSession(req, user);
     }
     next();
   } catch {
@@ -146,7 +160,7 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
       return;
     }
 
-    req.authUser = toAuthUser(user);
+    req.authUser = attachDemoSession(req, user);
     next();
   } catch (err) {
     next(err);

@@ -119,7 +119,8 @@ Re-exported cleanly from `packages/shared/src/index.ts` so backend controllers a
 ### Middleware (`apps/api/src/middleware/`)
 
 - **`errorHandler.ts`:** Exports `class AppError extends Error` (`statusCode`, `code`, `details`), `notFoundHandler`, and `errorHandler` (handles `AppError`, `ZodError` -> `400 VALIDATION_ERROR`, and fallback `500`).
-- **`auth.ts`:** Extracts JWT from `tn_access` cookie or `Bearer` header (`requireAuth`, `optionalAuth`, `requireVerifiedEmail`, `requireAdmin`) and maps DB user via `toAuthUser()`. Rejects soft-deleted or banned accounts.
+- **`auth.ts`:** Extracts JWT from `tn_access` cookie or `Bearer` header (`requireAuth`, `optionalAuth`, `requireVerifiedEmail`, `requireAdmin`), attaches `demoSessionId` from `tn_demo_sid` for demo accounts, and maps DB user via `toAuthUser()`. Rejects soft-deleted or banned accounts.
+- **`demo.ts` (`middleware/demo.ts` & `lib/demo.ts`):** `blockDemoUsers` rejects restricted demo actions with `403 DEMO_RESTRICTED`; `demoWriteRateLimiter` caps allowed demo writes at `10` writes/hour per IP; `getDemoVisibilityWhere()` & `getDemoWriteFields()` isolate demo-session content per visitor.
 - **`rateLimit.ts`:** `createAuthRateLimiter(10)` (`authRateLimiter`: 10/min) and `writeRateLimiter` (60/min), bypassed in `NODE_ENV=test` unless `ENABLE_RATE_LIMIT_TEST=true`.
 - **`validate.ts`:** `validateBody(schema)` validates request bodies via Zod.
 
@@ -128,6 +129,7 @@ Re-exported cleanly from `packages/shared/src/index.ts` so backend controllers a
 - **`boss.ts` (`PgBoss` using schema `'pgboss'` and `DIRECT_URL ?? getActiveDatabaseUrl()`):**
   - `CHECKIN_REMINDERS_QUEUE` (`'checkin-reminders'`): scheduled `'0 * * * *'` (`Asia/Kolkata`) executing `runCheckinRemindersJob()`.
   - `AI_RESEARCH_QUEUE` (`'ai-research-report'`): polled every 2 seconds executing `processAiResearchReportJob(reportId)`.
+  - `DEMO_RESET_QUEUE` (`'demo-reset'`): scheduled `'0 3 * * *'` (`Asia/Kolkata`) when `DEMO_MODE=true`, calling `resetDemoData(prisma)` to wipe `isDemoContent: true` writes and restore seeded demo state (`npm run seed:demo` -> `apps/api/src/lib/demoSeed.ts`).
 
 ### Key Domain Classes & Pure Algorithms
 
@@ -144,7 +146,7 @@ Re-exported cleanly from `packages/shared/src/index.ts` so backend controllers a
 - **`modules/reports/buildHumanReport.ts` (`buildHumanReport()`):**
   Pure aggregation engine computing the `40%` Sean Ellis PMF benchmark (`VERY_DISAPPOINTED` %), Use/Maybe/Pass split, INR pay-band mode/distribution, dimension segment rollups (`SEGMENT_MIN_REVIEWS = 3`), helpful/recent top quotes, and Prototype Day 7 / Day 14 / Final retention funnel.
 - **`modules/ai/aiService.ts` (`class ProviderAiService implements AiService`):**
-  Unified adapter calling Gemini (`gemini-2.0-flash`), OpenAI (`gpt-4o-mini`), or Anthropic (`claude-3-5-haiku-latest`) via `fetch()`, validating strict JSON output with Zod (`summaryOutputSchema`, `researchOutputSchema`), and filtering grounded research citations through `sanitizeGroundedResearch()` against an explicit allowlist of Tavily URLs.
+  Unified adapter calling Gemini, OpenAI, or Anthropic via `fetch()` using env-configured `AI_MODEL` and `AbortSignal.timeout`, validating strict JSON output with Zod (`summaryOutputSchema`, `researchOutputSchema`), and filtering grounded research citations through `sanitizeGroundedResearch()` against an explicit allowlist of Tavily URLs.
 - **`modules/ai/searchService.ts` (`class TavilySearchService implements SearchService`):**
   Calls `https://api.tavily.com/search` (`search_depth: 'basic'`) to fetch real web sources prior to LLM synthesis.
 
@@ -155,9 +157,9 @@ Re-exported cleanly from `packages/shared/src/index.ts` so backend controllers a
 | Prefix             | Endpoint                                                                            | Auth / Guard Middleware                                                         | Responsibility                                                                       |
 | :----------------- | :---------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------- |
 | `/` & `/api/v1`    | `GET /health`, `GET /api/v1/health`                                                 | Public                                                                          | DB connectivity probe (`SELECT 1`)                                                   |
-| `/auth`            | `GET /providers`                                                                    | Public                                                                          | Enabled OAuth flags (`google`, `github`, `linkedin`)                                 |
+| `/auth`            | `GET /providers`                                                                    | Public                                                                          | Enabled OAuth flags (`google`, `github`, `linkedin`, `demoMode`)                     |
 | `/auth`            | `GET /me`                                                                           | `requireAuth`                                                                   | Current authenticated user session                                                   |
-| `/auth`            | `POST /signup`, `/login`, `/logout`, `/refresh`                                     | `authRateLimiter` (+ `validateBody`)                                            | Signup (+6 credits), login, cookie clear, 30d refresh token rotation                 |
+| `/auth`            | `POST /signup`, `/login`, `/demo-login`, `/logout`, `/refresh`                      | `authRateLimiter` (+ `validateBody`)                                            | Signup (+6 credits), login, 1-click demo login (when enabled), refresh rotation      |
 | `/auth`            | `POST /verify-email`, `/forgot-password`, `/reset-password`, `/resend-verification` | `authRateLimiter` (+ `requireAuth` on resend)                                   | Email verification & password reset token workflows                                  |
 | `/auth`            | `GET /:provider`, `GET /:provider/callback`                                         | Public + CSRF `tn_oauth_state` cookie                                           | Google, GitHub, LinkedIn OAuth 2.0 (awards `linkedinVerified` badge)                 |
 | `/users`           | `GET /check-username`                                                               | `optionalAuth`                                                                  | Username availability & reserved-word check                                          |
@@ -181,7 +183,7 @@ Re-exported cleanly from `packages/shared/src/index.ts` so backend controllers a
 | `/ideas/:id`       | `POST /ai-summary`, `GET /ai-report`, `POST /ai-report`                             | `requireAuth` (+ `writeRateLimiter` on POST)                                    | Review-only AI summary & async Tavily+LLM research brief (3/day cap)                 |
 | `/content-reports` | `POST /`                                                                            | `requireAuth`, `writeRateLimiter`                                               | User abuse reporting on ideas, reviews, comments, or users                           |
 | `/notifications`   | `GET /`, `POST /read`                                                               | `requireAuth`                                                                   | Notification inbox (`unreadCount`) & mark-read batching                              |
-| `/admin`           | `GET /stats`, `GET /reports`, `PATCH /reports/:id`                                  | `requireAuth`, `requireAdmin`                                                   | Platform counts & moderation resolution queue                                        |
+| `/admin`           | `GET /stats`, `GET /reports`, `PATCH /reports/:id`, `POST /demo-reset`              | `requireAuth`, `blockDemoUsers`, `requireAdmin`                                 | Platform counts, moderation resolution queue, and on-demand demo reset               |
 | `/feed`            | `GET /matched`                                                                      | `requireAuth`                                                                   | Matched ideas (`score >= 60`) + fallback explore list                                |
 | `/search`          | `GET /`                                                                             | `requireAuth`                                                                   | PostgreSQL `tsvector` prefix search across live ideas & profiles                     |
 
@@ -215,7 +217,7 @@ PostgreSQL 16 (Neon Serverless Postgres in cloud environments) managed via Prism
 ### API Client, State & Brand System
 
 - **API Client (`lib/api.ts`):** `class ApiClientError` + `apiFetch()` using `credentials: 'include'` and a single-flight mutex `tryRefreshSession()` that transparently invokes `POST /api/v1/auth/refresh` on `401` responses before retrying once.
-- **Feature Slices (`src/features/`):** `auth` (`useAuth`, `OAuthButtons`), `users` (`ModeProvider`, `useMode`, `ProfileMatchingFields`), `ideas` (`IdeaCard`, `DeleteIdeaButton`), `feedback` (`ReviewsSection`, `CommentsSection`), `checkins`, `reports` (`HumanReportView`, `AiResearchPanel`), `launch`.
+- **Feature Slices (`src/features/`):** `auth` (`useAuth`, `OAuthButtons`, `DemoButtons`), `users` (`ModeProvider`, `useMode`, `ProfileMatchingFields`), `ideas` (`IdeaCard`, `DeleteIdeaButton`), `feedback` (`ReviewsSection`, `CommentsSection`), `checkins`, `reports` (`HumanReportView`, `AiResearchPanel`), `launch`. Also includes global `SiteHeader` demo banner (`user.isDemo`) and friendly restriction notices in `SettingsPage`.
 - **Mode Isolation (`ModeProvider`):** Signed-in `BOTH` users toggle between `FOUNDER` (Dashboard, Post Idea) and `TESTER` (Feed, Tests) modes across `SiteHeader`, `MobileNav`, `HomePage`, and `DashboardPage`.
 - **Design Tokens (`docs/brand/TESTNEST_BRAND.md`):** Tailwind mapped to CSS variables (`--tn-petal: #FFEDF1`, `--tn-leaf: #125C3A`, `--tn-lotus: #FFB9CF`, `--tn-lime: #7DC03A`, `--tn-raspberry: #E0316A`, `--tn-ink: #0A3322`, `--tn-error: #A31515`), `Rubik` typography, `24px` card radius, `14px` control radius, and shared `BrandStatusState` / `BrandErrorAlert` components.
 
@@ -227,7 +229,7 @@ PostgreSQL 16 (Neon Serverless Postgres in cloud environments) managed via Prism
 | :---- | :---------------------------------------------------------------------------------------- | :-------------------------- | :----------------------------------------------------------------------------------- |
 | API   | `DATABASE_URL`, `DIRECT_URL`                                                              | Required                    | Pooled Neon runtime DB + direct Postgres connection for Prisma migrate & `pg-boss`   |
 | API   | `DATABASE_URL_TEST`                                                                       | Test only                   | Overrides `DATABASE_URL` when `NODE_ENV=test`                                        |
-| API   | `PORT`, `TRUST_PROXY_HOPS`, `WEB_URL`, `API_URL`, `NODE_ENV`                              | Defaults exist              | Server port (`4000`), proxy hops (`0` local; `2` Vercel+Render), CORS (`WEB_URL`)    |
+| API   | `PORT`, `TRUST_PROXY_HOPS`, `DEMO_MODE`, `WEB_URL`, `API_URL`, `NODE_ENV`                 | Defaults exist              | Server port (`4000`), proxy hops (`0`/`2`), `DEMO_MODE` (`false`), CORS (`WEB_URL`)  |
 | API   | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`                                                 | **Required in prod**        | Signs 15m JWTs and 30d `sameSite: 'lax'` refresh tokens (throws if missing)          |
 | API   | `RESEND_API_KEY`, `EMAIL_FROM`                                                            | Optional (Recommended prod) | Transactional emails via Resend; falls back to in-memory `testOutbox` if omitted     |
 | API   | `GOOGLE_*`, `GITHUB_*`, `LINKEDIN_*` (`CLIENT_ID`/`SECRET`)                               | Optional                    | Enables OAuth buttons; unconfigured providers report `503` cleanly                   |
@@ -245,11 +247,11 @@ PostgreSQL 16 (Neon Serverless Postgres in cloud environments) managed via Prism
 
 Triggered on `push` and `pull_request` to `main`: starts `postgres:16`, runs `npm ci`, `npm run db:generate`, `npm run db:migrate:deploy`, `npm run build`, `npm run lint`, `npm run typecheck`, and `npm test`.
 
-### Test Coverage Inventory (24 Test Files · 56 Tests)
+### Test Coverage Inventory (26 Test Files · 62 Tests)
 
 - **`@testnest/shared` (`1` file, `3` tests):** `enums.test.ts`
-- **`@testnest/api` (`14` files, `37` tests):** `app.test.ts`, `db.test.ts`, `auth.test.ts`, `users.test.ts`, `ideas.test.ts`, `matching.test.ts`, `scoreMatch.test.ts`, `feedback.test.ts`, `quality.test.ts`, `reports.test.ts`, `buildHumanReport.test.ts`, `checkins.test.ts`, `ai.test.ts`, `launchPack.test.ts`
-- **`@testnest/web` (`9` files, `16` tests):** `HomePage.test.tsx`, `AuthPages.test.tsx`, `OnboardingPages.test.tsx`, `IdeasPages.test.tsx`, `FeedPage.test.tsx`, `ReviewPage.test.tsx`, `TestsPage.test.tsx`, `IdeaReportPage.test.tsx`, `LaunchPackPages.test.tsx`
+- **`@testnest/api` (`15` files, `41` tests):** `app.test.ts`, `db.test.ts`, `auth.test.ts`, `securityDemo.test.ts`, `users.test.ts`, `ideas.test.ts`, `matching.test.ts`, `scoreMatch.test.ts`, `feedback.test.ts`, `quality.test.ts`, `reports.test.ts`, `buildHumanReport.test.ts`, `checkins.test.ts`, `ai.test.ts`, `launchPack.test.ts`
+- **`@testnest/web` (`10` files, `18` tests):** `HomePage.test.tsx`, `AuthPages.test.tsx`, `DemoUx.test.tsx`, `OnboardingPages.test.tsx`, `IdeasPages.test.tsx`, `FeedPage.test.tsx`, `ReviewPage.test.tsx`, `TestsPage.test.tsx`, `IdeaReportPage.test.tsx`, `LaunchPackPages.test.tsx`
 
 ### Hosting Topology & Pre-Scale Hardening Notes
 

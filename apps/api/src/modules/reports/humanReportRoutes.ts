@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../../middleware/auth.js';
+import { blockDemoUsers } from '../../middleware/demo.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { writeRateLimiter } from '../../middleware/rateLimit.js';
 import * as reportService from './humanReportService.js';
@@ -16,7 +17,7 @@ export const publicShareRouter = Router();
 
 dashboardRouter.get('/dashboard', requireAuth, async (req, res, next) => {
   try {
-    const dashboard = await reportService.getFounderDashboard(req.authUser!.id);
+    const dashboard = await reportService.getFounderDashboard(req.authUser!);
     res.status(200).json(dashboard);
   } catch (err) {
     next(err);
@@ -41,26 +42,41 @@ ideaReportsRouter.get('/report', requireAuth, async (req, res, next) => {
   }
 });
 
-ideaReportsRouter.post('/share-link', writeRateLimiter, requireAuth, async (req, res, next) => {
-  try {
-    const shareLink = await reportService.createShareLink(
-      String((req.params as { id?: string }).id ?? ''),
-      req.authUser!,
-    );
-    res.status(201).json({ shareLink });
-  } catch (err) {
-    next(err);
-  }
-});
+ideaReportsRouter.post(
+  '/share-link',
+  writeRateLimiter,
+  requireAuth,
+  blockDemoUsers,
+  async (req, res, next) => {
+    try {
+      const shareLink = await reportService.createShareLink(
+        String((req.params as { id?: string }).id ?? ''),
+        req.authUser!,
+      );
+      res.status(201).json({ shareLink });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
-shareLinksRouter.delete('/:id', writeRateLimiter, requireAuth, async (req, res, next) => {
-  try {
-    const result = await reportService.revokeShareLink(String(req.params.id ?? ''), req.authUser!);
-    res.status(200).json(result);
-  } catch (err) {
-    next(err);
-  }
-});
+shareLinksRouter.delete(
+  '/:id',
+  writeRateLimiter,
+  requireAuth,
+  blockDemoUsers,
+  async (req, res, next) => {
+    try {
+      const result = await reportService.revokeShareLink(
+        String(req.params.id ?? ''),
+        req.authUser!,
+      );
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 publicShareRouter.get('/:token', async (req, res, next) => {
   try {

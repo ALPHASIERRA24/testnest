@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { signUploadSchema } from '@testnest/shared';
 import { isCloudinaryConfigured, signCloudinaryUpload } from '../../lib/cloudinary.js';
 import { requireAuth, requireVerifiedEmail } from '../../middleware/auth.js';
+import { blockDemoUsers } from '../../middleware/demo.js';
 import { writeRateLimiter } from '../../middleware/rateLimit.js';
 import { validateBody } from '../../middleware/validate.js';
 
@@ -14,6 +15,7 @@ uploadsRouter.get('/status', requireAuth, (_req, res) => {
 uploadsRouter.post(
   '/sign',
   requireAuth,
+  blockDemoUsers,
   requireVerifiedEmail,
   writeRateLimiter,
   validateBody(signUploadSchema),

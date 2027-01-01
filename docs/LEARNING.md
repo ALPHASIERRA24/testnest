@@ -83,3 +83,27 @@ When someone uses TestNest:
 
 1. Run `npm run build -w apps/web` and check the `dist/assets/index-*.js` size (`~415.93 kB`).
 2. Add your free Google AI Studio (`AI_API_KEY`, `AI_MODEL`) and Tavily (`TAVILY_API_KEY`) keys in `apps/api/.env` to generate a real AI summary & grounded market research brief on any idea with reviews.
+
+---
+
+### L3 — Demo Experience & Security Regression (Choice 1)
+
+**What changed:**
+
+- Kept `/explore`, `/ideas/:id`, `/search`, `/u/:username`, and `/feed` strictly behind `requireAuth` (Choice 1) so scrapers and unauthenticated bots cannot harvest startup ideas while leaving `/`, auth pages, `/terms`, `/privacy`, and `/r/:token` public.
+- Added `DEMO_MODE` (`apps/api/src/config/env.ts` via `isDemoModeEnabled()`) and `POST /api/v1/auth/demo-login` (`{ as: 'founder' | 'tester' }`), plus `demoMode` in `GET /api/v1/auth/providers`. Returns `404` whenever `DEMO_MODE` is not `'true'`.
+- Added per-visitor demo session isolation (`tn_demo_sid` httpOnly cookie + `isDemo` on `User` + `isDemoContent` & `demoSessionId` columns on user-generated tables via Prisma migration `20270101182000_l3_demo_experience` and helpers in `apps/api/src/lib/demo.ts`): demo visitors only see their own trial writes alongside seeded data, concurrent demo visitors never collide or leak edits to each other, and real accounts (`@aditya`) never see demo clutter.
+- Added `blockDemoUsers` (`403 DEMO_RESTRICTED`: `"Sign up to do this for real."`) across sensitive routes (`/me/*`, `/auth/resend-verification`, `/admin/*`, `/uploads/sign`, `/ai-summary`, `/ai-report`, `/share-link`, `/content-reports`) and `demoWriteRateLimiter` (`10` demo writes/hour/IP in `apps/api/src/middleware/demo.ts`), plus outbound email suppression in `apps/api/src/lib/mailer.ts`.
+- Added `npm run seed:demo` (`apps/api/src/lib/demoSeed.ts` + `apps/api/prisma/seedDemo.ts`): idempotent Indian startup dataset (`12` founders, `40` testers, `25` ideas across PUBLIC/PRIVATE/LIVE/CLOSED, `161` quality-valid reviews, prototype check-in retention drop-off curves, pre-computed AI feedback summaries, and an active Check-in #1 DUE test for `demo_tester`).
+- Added daily 03:00 IST reset cron (`DEMO_RESET_QUEUE` in `apps/api/src/jobs/boss.ts` when `DEMO_MODE=true`) and manual admin reset (`POST /api/v1/admin/demo-reset` + button on `AdminPage`), plus `"Try as a founder"` / `"Try as a tester"` buttons (`DemoButtons.tsx` on `HomePage` & `LoginPage`) and a slim `SiteHeader` demo banner.
+- Added comprehensive API + Web regression tests (`apps/api/src/modules/auth/securityDemo.test.ts`, `apps/web/src/pages/DemoUx.test.tsx`).
+
+**Key engineering concepts in plain words:**
+
+- **Multi-visitor demo isolation on shared demo personas:** Without a per-visitor `tn_demo_sid` cookie scoped into compound unique constraints (`demoSessionId`), two people clicking "Try as a tester" simultaneously would share one user ID and block each other's reviews or see each other's private drafts. Tagging every demo write with `isDemoContent = true` + `demoSessionId` keeps each browser tab isolated while making nightly cleanup a single transaction (`deleteMany({ where: { isDemoContent: true } })`).
+- **Defense in depth for write routes:** An automated loop hits all 30 write endpoints as an unauthenticated guest (`401`), plus all content-creation write endpoints as an unverified user (`403 EMAIL_NOT_VERIFIED`), ensuring future route refactors cannot silently drop middleware.
+
+**How to check it yourself:**
+
+1. Run `npm run seed:demo` to populate the 25 Indian demo ideas safely without touching real user accounts.
+2. Set `DEMO_MODE=true` in `apps/api/.env` and open `/` while logged out to see **"Try as a founder"** and **"Try as a tester"**. Set `DEMO_MODE=false` to hide the buttons and lock `POST /api/v1/auth/demo-login` (`404`).

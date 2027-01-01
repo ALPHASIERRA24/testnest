@@ -1,5 +1,11 @@
 import { Prisma } from '@prisma/client';
-import type { AuthUser, ExploreIdeasQuery, IdeaSummary, IdeaUpsertInput } from '@testnest/shared';
+import type { ExploreIdeasQuery, IdeaSummary, IdeaUpsertInput } from '@testnest/shared';
+import type { ServerAuthUser } from '../../lib/demo.js';
+import {
+  getDemoVisibilityWhere,
+  getDemoWriteFields,
+  getViewerDemoSessionId,
+} from '../../lib/demo.js';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { MATCH_THRESHOLD } from '../matching/scoreMatch.js';
@@ -155,10 +161,12 @@ function formatIdeaSummary(
   };
 }
 
-export async function createIdea(founderId: string, input: IdeaUpsertInput) {
+export async function createIdea(founder: ServerAuthUser, input: IdeaUpsertInput) {
+  const writeFields = getDemoWriteFields(founder);
   const idea = await prisma.idea.create({
     data: {
-      founderId,
+      founderId: founder.id,
+      ...writeFields,
       title: input.title,
       pitch: input.pitch,
       problem: input.problem,
@@ -213,16 +221,26 @@ export async function createIdea(founderId: string, input: IdeaUpsertInput) {
   return formatIdeaDetail(idea);
 }
 
-export async function updateIdea(ideaId: string, founderId: string, input: IdeaUpsertInput) {
+export async function updateIdea(ideaId: string, founder: ServerAuthUser, input: IdeaUpsertInput) {
   const existing = await prisma.idea.findUnique({
     where: { id: ideaId },
-    select: { id: true, founderId: true, status: true, currentVersion: true },
+    select: {
+      id: true,
+      founderId: true,
+      status: true,
+      currentVersion: true,
+      isDemoContent: true,
+      demoSessionId: true,
+    },
   });
 
-  if (!existing) {
+  if (
+    !existing ||
+    (existing.isDemoContent && existing.demoSessionId !== getViewerDemoSessionId(founder))
+  ) {
     throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
   }
-  if (existing.founderId !== founderId) {
+  if (existing.founderId !== founder.id) {
     throw new AppError(403, 'FORBIDDEN', 'Only the founder can edit this idea');
   }
   if (existing.status !== 'DRAFT') {
@@ -311,16 +329,26 @@ export async function updateIdea(ideaId: string, founderId: string, input: IdeaU
   return formatIdeaDetail(updated);
 }
 
-export async function publishIdea(ideaId: string, founderId: string) {
+export async function publishIdea(ideaId: string, founder: ServerAuthUser) {
   const existing = await prisma.idea.findUnique({
     where: { id: ideaId },
-    select: { id: true, founderId: true, status: true, durationDays: true },
+    select: {
+      id: true,
+      founderId: true,
+      status: true,
+      durationDays: true,
+      isDemoContent: true,
+      demoSessionId: true,
+    },
   });
 
-  if (!existing) {
+  if (
+    !existing ||
+    (existing.isDemoContent && existing.demoSessionId !== getViewerDemoSessionId(founder))
+  ) {
     throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
   }
-  if (existing.founderId !== founderId) {
+  if (existing.founderId !== founder.id) {
     throw new AppError(403, 'FORBIDDEN', 'Only the founder can publish this idea');
   }
   if (existing.status !== 'DRAFT') {
@@ -345,16 +373,25 @@ export async function publishIdea(ideaId: string, founderId: string) {
   return formatIdeaDetail(published);
 }
 
-export async function closeIdea(ideaId: string, founderId: string) {
+export async function closeIdea(ideaId: string, founder: ServerAuthUser) {
   const existing = await prisma.idea.findUnique({
     where: { id: ideaId },
-    select: { id: true, founderId: true, status: true },
+    select: {
+      id: true,
+      founderId: true,
+      status: true,
+      isDemoContent: true,
+      demoSessionId: true,
+    },
   });
 
-  if (!existing) {
+  if (
+    !existing ||
+    (existing.isDemoContent && existing.demoSessionId !== getViewerDemoSessionId(founder))
+  ) {
     throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
   }
-  if (existing.founderId !== founderId) {
+  if (existing.founderId !== founder.id) {
     throw new AppError(403, 'FORBIDDEN', 'Only the founder can close this idea');
   }
   if (existing.status !== 'LIVE') {
@@ -374,13 +411,19 @@ export async function closeIdea(ideaId: string, founderId: string) {
 }
 
 /** Permanently delete an idea (founder or admin only) and clean up orphan moderation reports. */
-export async function deleteIdea(ideaId: string, actor: AuthUser): Promise<{ deletedId: string }> {
+export async function deleteIdea(
+  ideaId: string,
+  actor: ServerAuthUser,
+): Promise<{ deletedId: string }> {
   const existing = await prisma.idea.findUnique({
     where: { id: ideaId },
-    select: { id: true, founderId: true },
+    select: { id: true, founderId: true, isDemoContent: true, demoSessionId: true },
   });
 
-  if (!existing) {
+  if (
+    !existing ||
+    (existing.isDemoContent && existing.demoSessionId !== getViewerDemoSessionId(actor))
+  ) {
     throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
   }
   if (existing.founderId !== actor.id && !actor.isAdmin) {
@@ -399,9 +442,10 @@ export async function deleteIdea(ideaId: string, actor: AuthUser): Promise<{ del
   return { deletedId: ideaId };
 }
 
-export async function listMyIdeas(founderId: string): Promise<IdeaSummary[]> {
+export async function listMyIdeas(founder: ServerAuthUser): Promise<IdeaSummary[]> {
+  const visibility = getDemoVisibilityWhere(founder);
   const ideas = await prisma.idea.findMany({
-    where: { founderId },
+    where: { founderId: founder.id, ...visibility },
     orderBy: { updatedAt: 'desc' },
     include: {
       founder: {
@@ -420,7 +464,11 @@ export async function listMyIdeas(founderId: string): Promise<IdeaSummary[]> {
         select: { url: true },
       },
       _count: {
-        select: { reactions: true, reviews: true, comments: true },
+        select: {
+          reactions: { where: visibility },
+          reviews: { where: visibility },
+          comments: { where: visibility },
+        },
       },
     },
   });
@@ -428,10 +476,12 @@ export async function listMyIdeas(founderId: string): Promise<IdeaSummary[]> {
   return ideas.map(formatIdeaSummary);
 }
 
-export async function exploreIdeas(query: ExploreIdeasQuery) {
+export async function exploreIdeas(query: ExploreIdeasQuery, viewer?: ServerAuthUser) {
+  const visibility = getDemoVisibilityWhere(viewer);
   const where: Prisma.IdeaWhereInput = {
     visibility: 'PUBLIC',
     status: { in: ['LIVE', 'CLOSED'] },
+    ...visibility,
     ...(query.category ? { category: query.category } : {}),
     ...(query.stage ? { stage: query.stage } : {}),
     ...(query.track ? { track: query.track } : {}),
@@ -472,7 +522,11 @@ export async function exploreIdeas(query: ExploreIdeasQuery) {
         select: { url: true },
       },
       _count: {
-        select: { reactions: true, reviews: true, comments: true },
+        select: {
+          reactions: { where: visibility },
+          reviews: { where: visibility },
+          comments: { where: visibility },
+        },
       },
     },
   });
@@ -487,13 +541,23 @@ export async function exploreIdeas(query: ExploreIdeasQuery) {
   };
 }
 
-export async function getIdeaDetail(ideaId: string, viewer?: AuthUser) {
+export async function getIdeaDetail(ideaId: string, viewer?: ServerAuthUser) {
+  const visibility = getDemoVisibilityWhere(viewer);
   const idea = await prisma.idea.findUnique({
     where: { id: ideaId },
-    include: IDEA_DETAIL_INCLUDE,
+    include: {
+      ...IDEA_DETAIL_INCLUDE,
+      _count: {
+        select: {
+          reactions: { where: visibility },
+          reviews: { where: visibility },
+          comments: { where: visibility },
+        },
+      },
+    },
   });
 
-  if (!idea) {
+  if (!idea || (idea.isDemoContent && idea.demoSessionId !== getViewerDemoSessionId(viewer))) {
     throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
   }
 
@@ -532,9 +596,10 @@ export async function getIdeaDetail(ideaId: string, viewer?: AuthUser) {
 
     matchScore = match.score;
 
+    const { demoSessionId } = getDemoWriteFields(viewer);
     const acceptance = await prisma.confidentialityAcceptance.findUnique({
       where: {
-        ideaId_userId: { ideaId: idea.id, userId: viewer.id },
+        ideaId_userId_demoSessionId: { ideaId: idea.id, userId: viewer.id, demoSessionId },
       },
       select: { acceptedAt: true },
     });
@@ -559,14 +624,20 @@ export async function getIdeaDetail(ideaId: string, viewer?: AuthUser) {
   }
 
   if (viewer && !isFounder && idea.status !== 'DRAFT') {
+    const writeFields = getDemoWriteFields(viewer);
     await prisma.ideaView.upsert({
       where: {
-        ideaId_userId: { ideaId: idea.id, userId: viewer.id },
+        ideaId_userId_demoSessionId: {
+          ideaId: idea.id,
+          userId: viewer.id,
+          demoSessionId: writeFields.demoSessionId,
+        },
       },
       create: {
         ideaId: idea.id,
         userId: viewer.id,
         viewedAt: new Date(),
+        ...writeFields,
       },
       update: {
         viewedAt: new Date(),
@@ -581,13 +652,25 @@ export async function getIdeaDetail(ideaId: string, viewer?: AuthUser) {
   };
 }
 
-export async function acceptConfidentialityTerms(ideaId: string, userId: string) {
+export async function acceptConfidentialityTerms(ideaId: string, viewer: ServerAuthUser) {
   const idea = await prisma.idea.findUnique({
     where: { id: ideaId },
-    select: { id: true, founderId: true, visibility: true, status: true },
+    select: {
+      id: true,
+      founderId: true,
+      visibility: true,
+      status: true,
+      isDemoContent: true,
+      demoSessionId: true,
+    },
   });
 
-  if (!idea || idea.status === 'DRAFT' || idea.status === 'HIDDEN') {
+  if (
+    !idea ||
+    idea.status === 'DRAFT' ||
+    idea.status === 'HIDDEN' ||
+    (idea.isDemoContent && idea.demoSessionId !== getViewerDemoSessionId(viewer))
+  ) {
     throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
   }
 
@@ -595,9 +678,9 @@ export async function acceptConfidentialityTerms(ideaId: string, userId: string)
     return { accepted: true };
   }
 
-  if (idea.founderId !== userId) {
+  if (idea.founderId !== viewer.id) {
     const match = await prisma.ideaMatch.findUnique({
-      where: { ideaId_testerId: { ideaId, testerId: userId } },
+      where: { ideaId_testerId: { ideaId, testerId: viewer.id } },
       select: { score: true },
     });
     if (!match || match.score < MATCH_THRESHOLD) {
@@ -606,15 +689,28 @@ export async function acceptConfidentialityTerms(ideaId: string, userId: string)
   }
 
   const now = new Date();
+  const writeFields = getDemoWriteFields(viewer);
   await prisma.$transaction([
     prisma.confidentialityAcceptance.upsert({
-      where: { ideaId_userId: { ideaId, userId } },
-      create: { ideaId, userId, acceptedAt: now },
+      where: {
+        ideaId_userId_demoSessionId: {
+          ideaId,
+          userId: viewer.id,
+          demoSessionId: writeFields.demoSessionId,
+        },
+      },
+      create: { ideaId, userId: viewer.id, acceptedAt: now, ...writeFields },
       update: { acceptedAt: now },
     }),
     prisma.ideaView.upsert({
-      where: { ideaId_userId: { ideaId, userId } },
-      create: { ideaId, userId, viewedAt: now },
+      where: {
+        ideaId_userId_demoSessionId: {
+          ideaId,
+          userId: viewer.id,
+          demoSessionId: writeFields.demoSessionId,
+        },
+      },
+      create: { ideaId, userId: viewer.id, viewedAt: now, ...writeFields },
       update: { viewedAt: now },
     }),
   ]);
@@ -622,13 +718,13 @@ export async function acceptConfidentialityTerms(ideaId: string, userId: string)
   return { accepted: true };
 }
 
-export async function getIdeaViewers(ideaId: string, viewer: AuthUser) {
+export async function getIdeaViewers(ideaId: string, viewer: ServerAuthUser) {
   const idea = await prisma.idea.findUnique({
     where: { id: ideaId },
-    select: { id: true, founderId: true },
+    select: { id: true, founderId: true, isDemoContent: true, demoSessionId: true },
   });
 
-  if (!idea) {
+  if (!idea || (idea.isDemoContent && idea.demoSessionId !== getViewerDemoSessionId(viewer))) {
     throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
   }
 
@@ -636,9 +732,10 @@ export async function getIdeaViewers(ideaId: string, viewer: AuthUser) {
     throw new AppError(403, 'FORBIDDEN', 'Only the founder can view the viewer list');
   }
 
+  const visibility = getDemoVisibilityWhere(viewer);
   const [views, acceptances] = await Promise.all([
     prisma.ideaView.findMany({
-      where: { ideaId },
+      where: { ideaId, ...visibility },
       orderBy: { viewedAt: 'desc' },
       include: {
         user: {
@@ -654,7 +751,7 @@ export async function getIdeaViewers(ideaId: string, viewer: AuthUser) {
       },
     }),
     prisma.confidentialityAcceptance.findMany({
-      where: { ideaId },
+      where: { ideaId, ...visibility },
       select: { userId: true, acceptedAt: true },
     }),
   ]);

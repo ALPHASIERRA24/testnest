@@ -224,6 +224,14 @@ export function SettingsPage() {
 
         {data && (
           <form onSubmit={handleSave} className="space-y-6" noValidate>
+            {data.user.isDemo && (
+              <div className="rounded-lg border border-leaf/25 bg-lotus/60 px-4 py-3 text-sm text-ink">
+                Demo accounts cannot edit profile settings, export data, or delete accounts.{' '}
+                <Link to="/signup" className="font-bold text-leaf underline hover:text-ink">
+                  Sign up to do this for real.
+                </Link>
+              </div>
+            )}
             {statusMessage && (
               <div className="rounded-lg border border-lime bg-lime/25 px-4 py-3 text-sm text-ink">
                 {statusMessage}

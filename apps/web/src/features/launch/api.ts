@@ -46,3 +46,9 @@ export function resolveAdminReport(
     body: JSON.stringify({ action }),
   });
 }
+
+export function triggerAdminDemoReset(): Promise<{ ok: boolean }> {
+  return apiFetch<{ ok: boolean }>('/api/v1/admin/demo-reset', {
+    method: 'POST',
+  });
+}

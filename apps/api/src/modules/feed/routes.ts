@@ -1,30 +1,38 @@
 import { Router } from 'express';
+import type { ServerAuthUser } from '../../lib/demo.js';
+import { getDemoVisibilityWhere } from '../../lib/demo.js';
 import { prisma } from '../../lib/prisma.js';
 import { requireAuth } from '../../middleware/auth.js';
 import { MATCH_THRESHOLD } from '../matching/scoreMatch.js';
 
 const MIN_MATCHED_BEFORE_FALLBACK = 5;
 
-const FEED_IDEA_INCLUDE = {
-  founder: {
-    select: {
-      id: true,
-      username: true,
-      name: true,
-      avatarUrl: true,
-      linkedinVerified: true,
+function buildFeedIdeaInclude(visibility: ReturnType<typeof getDemoVisibilityWhere>) {
+  return {
+    founder: {
+      select: {
+        id: true,
+        username: true,
+        name: true,
+        avatarUrl: true,
+        linkedinVerified: true,
+      },
     },
-  },
-  media: {
-    where: { type: 'IMAGE' as const },
-    orderBy: { order: 'asc' as const },
-    take: 1,
-    select: { url: true },
-  },
-  _count: {
-    select: { reactions: true, reviews: true, comments: true },
-  },
-};
+    media: {
+      where: { type: 'IMAGE' as const },
+      orderBy: { order: 'asc' as const },
+      take: 1,
+      select: { url: true },
+    },
+    _count: {
+      select: {
+        reactions: { where: visibility },
+        reviews: { where: visibility },
+        comments: { where: visibility },
+      },
+    },
+  };
+}
 
 function toSummary(
   idea: {
@@ -72,7 +80,12 @@ function toSummary(
   };
 }
 
-export async function getMatchedFeed(userId: string) {
+export async function getMatchedFeed(viewerOrId: ServerAuthUser | string) {
+  const viewer = typeof viewerOrId === 'string' ? undefined : viewerOrId;
+  const userId = typeof viewerOrId === 'string' ? viewerOrId : viewerOrId.id;
+  const visibility = getDemoVisibilityWhere(viewer);
+  const feedIdeaInclude = buildFeedIdeaInclude(visibility);
+
   const matches = await prisma.ideaMatch.findMany({
     where: {
       testerId: userId,
@@ -80,14 +93,15 @@ export async function getMatchedFeed(userId: string) {
       idea: {
         status: 'LIVE',
         founderId: { not: userId },
+        ...visibility,
         reviews: {
-          none: { testerId: userId },
+          none: { testerId: userId, ...visibility },
         },
       },
     },
     include: {
       idea: {
-        include: FEED_IDEA_INCLUDE,
+        include: feedIdeaInclude,
       },
     },
   });
@@ -113,13 +127,14 @@ export async function getMatchedFeed(userId: string) {
         status: 'LIVE',
         founderId: { not: userId },
         id: { notIn: matchedIds },
+        ...visibility,
         reviews: {
-          none: { testerId: userId },
+          none: { testerId: userId, ...visibility },
         },
       },
       orderBy: [{ reviews: { _count: 'asc' } }, { startsAt: 'desc' }, { createdAt: 'desc' }],
       take: Math.max(needed, 5),
-      include: FEED_IDEA_INCLUDE,
+      include: feedIdeaInclude,
     });
     fallback = publicIdeas.map((idea) => toSummary(idea));
   }
@@ -135,7 +150,7 @@ export const feedRouter = Router();
 
 feedRouter.get('/matched', requireAuth, async (req, res, next) => {
   try {
-    const feed = await getMatchedFeed(req.authUser!.id);
+    const feed = await getMatchedFeed(req.authUser!);
     res.status(200).json(feed);
   } catch (err) {
     next(err);

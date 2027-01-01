@@ -264,6 +264,7 @@ model User {
   role                UserRole                 @default(TESTER)
   onboardingCompleted Boolean                  @default(false)
   isAdmin             Boolean                  @default(false)
+  isDemo              Boolean                  @default(false)
   isBanned            Boolean                  @default(false)
   linkedinVerified    Boolean                  @default(false)
   reputation          Float                    @default(0)
@@ -392,6 +393,8 @@ model Idea {
   startsAt        DateTime?
   endsAt          DateTime?
   currentVersion  Int                      @default(1)
+  isDemoContent   Boolean                  @default(false)
+  demoSessionId   String                   @default("")
   searchVector    Unsupported("tsvector")?
   createdAt       DateTime                 @default(now())
   updatedAt       DateTime                 @updatedAt
@@ -418,6 +421,7 @@ model Idea {
 
   @@index([founderId])
   @@index([status, visibility, category])
+  @@index([isDemoContent, demoSessionId])
   @@index([searchVector], type: Gin)
 }
 
@@ -504,31 +508,37 @@ model IdeaView {
   userId             String
   viewedAt           DateTime  @default(now())
   prototypeClickedAt DateTime?
+  isDemoContent      Boolean   @default(false)
+  demoSessionId      String    @default("")
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
   idea Idea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([ideaId, userId])
+  @@unique([ideaId, userId, demoSessionId])
   @@index([ideaId])
   @@index([userId])
+  @@index([isDemoContent, demoSessionId])
 }
 
 model ConfidentialityAcceptance {
-  id         String   @id @default(cuid())
-  ideaId     String
-  userId     String
-  acceptedAt DateTime @default(now())
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id            String   @id @default(cuid())
+  ideaId        String
+  userId        String
+  acceptedAt    DateTime @default(now())
+  isDemoContent Boolean  @default(false)
+  demoSessionId String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   idea Idea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([ideaId, userId])
+  @@unique([ideaId, userId, demoSessionId])
   @@index([ideaId])
   @@index([userId])
+  @@index([isDemoContent, demoSessionId])
 }
 
 // -----------------------------------------------------------------------------
@@ -541,15 +551,18 @@ model Reaction {
   userId        String
   versionNumber Int
   value         ReactionValue
+  isDemoContent Boolean       @default(false)
+  demoSessionId String        @default("")
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
   idea Idea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([ideaId, userId, versionNumber])
+  @@unique([ideaId, userId, versionNumber, demoSessionId])
   @@index([ideaId])
   @@index([userId])
+  @@index([isDemoContent, demoSessionId])
 }
 
 model Review {
@@ -567,6 +580,8 @@ model Review {
   contentHash     String
   helpful         Boolean?
   status          ReviewStatus        @default(VISIBLE)
+  isDemoContent   Boolean             @default(false)
+  demoSessionId   String              @default("")
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
 
@@ -574,10 +589,11 @@ model Review {
   tester  User           @relation(fields: [testerId], references: [id], onDelete: Cascade)
   answers CustomAnswer[]
 
-  @@unique([ideaId, testerId, versionNumber])
+  @@unique([ideaId, testerId, versionNumber, demoSessionId])
   @@index([ideaId])
   @@index([testerId])
   @@index([contentHash])
+  @@index([isDemoContent, demoSessionId])
 }
 
 model CustomAnswer {
@@ -603,6 +619,8 @@ model TestParticipation {
   versionNumber Int
   joinedAt      DateTime                @default(now())
   status        TestParticipationStatus @default(ACTIVE)
+  isDemoContent Boolean                 @default(false)
+  demoSessionId String                  @default("")
   createdAt     DateTime                @default(now())
   updatedAt     DateTime                @updatedAt
 
@@ -610,32 +628,36 @@ model TestParticipation {
   tester   User      @relation(fields: [testerId], references: [id], onDelete: Cascade)
   checkIns CheckIn[]
 
-  @@unique([ideaId, testerId, versionNumber])
+  @@unique([ideaId, testerId, versionNumber, demoSessionId])
   @@index([ideaId])
   @@index([testerId])
+  @@index([isDemoContent, demoSessionId])
 }
 
 model CheckIn {
-  id               String               @id @default(cuid())
-  participationId  String
-  number           Int
-  dueAt            DateTime
-  completedAt      DateTime?
-  usedThisWeek     Boolean?
-  frequency        String?
-  disappointment   DisappointmentLevel?
-  whatChanged      String?
-  fixFirst         String?
-  remindedDayBefore Boolean             @default(false)
-  remindedDueDay   Boolean              @default(false)
-  createdAt        DateTime             @default(now())
-  updatedAt        DateTime             @updatedAt
+  id                String               @id @default(cuid())
+  participationId   String
+  number            Int
+  dueAt             DateTime
+  completedAt       DateTime?
+  usedThisWeek      Boolean?
+  frequency         String?
+  disappointment    DisappointmentLevel?
+  whatChanged       String?
+  fixFirst          String?
+  remindedDayBefore Boolean              @default(false)
+  remindedDueDay    Boolean              @default(false)
+  isDemoContent     Boolean              @default(false)
+  demoSessionId     String               @default("")
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
 
   participation TestParticipation @relation(fields: [participationId], references: [id], onDelete: Cascade)
 
   @@unique([participationId, number])
   @@index([participationId])
   @@index([dueAt])
+  @@index([isDemoContent, demoSessionId])
 }
 
 model IterationUpdate {
@@ -718,17 +740,20 @@ model Follow {
 }
 
 model Notification {
-  id        String           @id @default(cuid())
-  userId    String
-  type      NotificationType
-  data      Json
-  readAt    DateTime?
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
+  id            String           @id @default(cuid())
+  userId        String
+  type          NotificationType
+  data          Json
+  readAt        DateTime?
+  isDemoContent Boolean          @default(false)
+  demoSessionId String           @default("")
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, readAt])
+  @@index([isDemoContent, demoSessionId])
 }
 
 model Badge {
@@ -872,15 +897,17 @@ model IntroRequest {
 // -----------------------------------------------------------------------------
 
 model Comment {
-  id        String        @id @default(cuid())
-  ideaId    String
-  authorId  String
-  parentId  String?
-  body      String
-  editedAt  DateTime?
-  status    CommentStatus @default(VISIBLE)
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
+  id            String        @id @default(cuid())
+  ideaId        String
+  authorId      String
+  parentId      String?
+  body          String
+  editedAt      DateTime?
+  status        CommentStatus @default(VISIBLE)
+  isDemoContent Boolean       @default(false)
+  demoSessionId String        @default("")
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
   idea    Idea          @relation(fields: [ideaId], references: [id], onDelete: Cascade)
   author  User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
@@ -891,21 +918,25 @@ model Comment {
   @@index([ideaId])
   @@index([authorId])
   @@index([parentId])
+  @@index([isDemoContent, demoSessionId])
 }
 
 model CommentVote {
-  id        String   @id @default(cuid())
-  commentId String
-  userId    String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id            String   @id @default(cuid())
+  commentId     String
+  userId        String
+  isDemoContent Boolean  @default(false)
+  demoSessionId String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   comment Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([commentId, userId])
+  @@unique([commentId, userId, demoSessionId])
   @@index([commentId])
   @@index([userId])
+  @@index([isDemoContent, demoSessionId])
 }
 
 model ContentReport {

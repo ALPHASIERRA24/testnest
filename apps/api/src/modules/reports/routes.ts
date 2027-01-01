@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { createContentReportSchema, type CreateContentReportInput } from '@testnest/shared';
 import { prisma } from '../../lib/prisma.js';
 import { requireAuth } from '../../middleware/auth.js';
+import { blockDemoUsers } from '../../middleware/demo.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { writeRateLimiter } from '../../middleware/rateLimit.js';
 import { validateBody } from '../../middleware/validate.js';
@@ -40,6 +41,7 @@ contentReportsRouter.post(
   '/',
   writeRateLimiter,
   requireAuth,
+  blockDemoUsers,
   validateBody(createContentReportSchema),
   async (req, res, next) => {
     try {

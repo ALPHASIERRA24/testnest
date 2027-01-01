@@ -46,6 +46,12 @@ export const resetPasswordSchema = z.object({
 
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
+export const demoLoginSchema = z.object({
+  as: z.enum(['founder', 'tester']),
+});
+
+export type DemoLoginInput = z.infer<typeof demoLoginSchema>;
+
 export const authUserSchema = z.object({
   id: z.string(),
   email: z.string().email(),
@@ -56,6 +62,7 @@ export const authUserSchema = z.object({
   role: userRoleSchema,
   onboardingCompleted: z.boolean(),
   isAdmin: z.boolean(),
+  isDemo: z.boolean().default(false),
   linkedinVerified: z.boolean(),
   reputation: z.number(),
   reputationTier: reputationTierSchema,
@@ -69,6 +76,7 @@ export const authProvidersSchema = z.object({
   google: z.boolean(),
   github: z.boolean(),
   linkedin: z.boolean(),
+  demoMode: z.boolean().default(false),
 });
 
 export type AuthProviders = z.infer<typeof authProvidersSchema>;

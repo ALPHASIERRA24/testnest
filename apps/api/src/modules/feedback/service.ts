@@ -1,19 +1,20 @@
-import type {
-  AuthUser,
-  CreateReviewInput,
-  RateReviewHelpfulInput,
-  ReactionValue,
-} from '@testnest/shared';
+import type { CreateReviewInput, RateReviewHelpfulInput, ReactionValue } from '@testnest/shared';
 import { MAX_REVIEWS_PER_DAY } from '@testnest/shared';
+import type { ServerAuthUser } from '../../lib/demo.js';
+import {
+  getDemoVisibilityWhere,
+  getDemoWriteFields,
+  getViewerDemoSessionId,
+} from '../../lib/demo.js';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { assertIdeaReadable } from './access.js';
 import { validateReviewQuality } from './quality.js';
 
-async function getReactionCounts(ideaId: string, versionNumber: number) {
+async function getReactionCounts(ideaId: string, versionNumber: number, viewer?: ServerAuthUser) {
   const rows = await prisma.reaction.groupBy({
     by: ['value'],
-    where: { ideaId, versionNumber },
+    where: { ideaId, versionNumber, ...getDemoVisibilityWhere(viewer) },
     _count: { _all: true },
   });
 
@@ -32,18 +33,21 @@ async function getReactionCounts(ideaId: string, versionNumber: number) {
   return counts;
 }
 
-export async function getIdeaFeedback(ideaId: string, viewer?: AuthUser) {
+export async function getIdeaFeedback(ideaId: string, viewer?: ServerAuthUser) {
   const idea = await assertIdeaReadable(ideaId, viewer);
+  const visibility = getDemoVisibilityWhere(viewer);
+  const { demoSessionId } = getDemoWriteFields(viewer);
 
   const [reactionCounts, myReactionRow, viewRow, reviews] = await Promise.all([
-    getReactionCounts(idea.id, idea.currentVersion),
+    getReactionCounts(idea.id, idea.currentVersion, viewer),
     viewer
       ? prisma.reaction.findUnique({
           where: {
-            ideaId_userId_versionNumber: {
+            ideaId_userId_versionNumber_demoSessionId: {
               ideaId: idea.id,
               userId: viewer.id,
               versionNumber: idea.currentVersion,
+              demoSessionId,
             },
           },
           select: { value: true },
@@ -51,7 +55,9 @@ export async function getIdeaFeedback(ideaId: string, viewer?: AuthUser) {
       : null,
     viewer
       ? prisma.ideaView.findUnique({
-          where: { ideaId_userId: { ideaId: idea.id, userId: viewer.id } },
+          where: {
+            ideaId_userId_demoSessionId: { ideaId: idea.id, userId: viewer.id, demoSessionId },
+          },
           select: { prototypeClickedAt: true },
         })
       : null,
@@ -60,6 +66,7 @@ export async function getIdeaFeedback(ideaId: string, viewer?: AuthUser) {
         ideaId: idea.id,
         versionNumber: idea.currentVersion,
         status: 'VISIBLE',
+        ...visibility,
       },
       orderBy: [{ helpful: 'desc' }, { createdAt: 'desc' }],
       include: {
@@ -114,19 +121,21 @@ export async function getIdeaFeedback(ideaId: string, viewer?: AuthUser) {
   };
 }
 
-export async function upsertReaction(ideaId: string, viewer: AuthUser, value: ReactionValue) {
+export async function upsertReaction(ideaId: string, viewer: ServerAuthUser, value: ReactionValue) {
   const idea = await assertIdeaReadable(ideaId, viewer, { requireLive: true });
 
   if (idea.founderId === viewer.id) {
     throw new AppError(400, 'SELF_REACTION_FORBIDDEN', 'Founders cannot react to their own idea');
   }
 
+  const writeFields = getDemoWriteFields(viewer);
   const reaction = await prisma.reaction.upsert({
     where: {
-      ideaId_userId_versionNumber: {
+      ideaId_userId_versionNumber_demoSessionId: {
         ideaId: idea.id,
         userId: viewer.id,
         versionNumber: idea.currentVersion,
+        demoSessionId: writeFields.demoSessionId,
       },
     },
     create: {
@@ -134,28 +143,37 @@ export async function upsertReaction(ideaId: string, viewer: AuthUser, value: Re
       userId: viewer.id,
       versionNumber: idea.currentVersion,
       value,
+      ...writeFields,
     },
     update: { value },
   });
 
-  const counts = await getReactionCounts(idea.id, idea.currentVersion);
+  const counts = await getReactionCounts(idea.id, idea.currentVersion, viewer);
   return {
     myReaction: reaction.value,
     reactionCounts: counts,
   };
 }
 
-export async function recordPrototypeClick(ideaId: string, viewer: AuthUser) {
+export async function recordPrototypeClick(ideaId: string, viewer: ServerAuthUser) {
   const idea = await assertIdeaReadable(ideaId, viewer, { requireLive: true });
   const now = new Date();
+  const writeFields = getDemoWriteFields(viewer);
 
   const view = await prisma.ideaView.upsert({
-    where: { ideaId_userId: { ideaId: idea.id, userId: viewer.id } },
+    where: {
+      ideaId_userId_demoSessionId: {
+        ideaId: idea.id,
+        userId: viewer.id,
+        demoSessionId: writeFields.demoSessionId,
+      },
+    },
     create: {
       ideaId: idea.id,
       userId: viewer.id,
       viewedAt: now,
       prototypeClickedAt: now,
+      ...writeFields,
     },
     update: {
       viewedAt: now,
@@ -166,19 +184,27 @@ export async function recordPrototypeClick(ideaId: string, viewer: AuthUser) {
   return { prototypeClickedAt: view.prototypeClickedAt!.toISOString() };
 }
 
-export async function createReview(ideaId: string, viewer: AuthUser, input: CreateReviewInput) {
+export async function createReview(
+  ideaId: string,
+  viewer: ServerAuthUser,
+  input: CreateReviewInput,
+) {
   const idea = await assertIdeaReadable(ideaId, viewer, { requireLive: true });
 
   if (idea.founderId === viewer.id) {
     throw new AppError(403, 'CANNOT_REVIEW_OWN_IDEA', 'Founders cannot review their own idea');
   }
 
+  const writeFields = getDemoWriteFields(viewer);
+  const visibility = getDemoVisibilityWhere(viewer);
+
   const existing = await prisma.review.findUnique({
     where: {
-      ideaId_testerId_versionNumber: {
+      ideaId_testerId_versionNumber_demoSessionId: {
         ideaId: idea.id,
         testerId: viewer.id,
         versionNumber: idea.currentVersion,
+        demoSessionId: writeFields.demoSessionId,
       },
     },
     select: { id: true },
@@ -197,6 +223,7 @@ export async function createReview(ideaId: string, viewer: AuthUser, input: Crea
     where: {
       testerId: viewer.id,
       createdAt: { gte: dayAgo },
+      ...visibility,
     },
   });
   if (recentCount >= MAX_REVIEWS_PER_DAY) {
@@ -210,7 +237,13 @@ export async function createReview(ideaId: string, viewer: AuthUser, input: Crea
   // Prototype click check before reviewing PROTOTYPE track ideas
   if (idea.track === 'PROTOTYPE') {
     const view = await prisma.ideaView.findUnique({
-      where: { ideaId_userId: { ideaId: idea.id, userId: viewer.id } },
+      where: {
+        ideaId_userId_demoSessionId: {
+          ideaId: idea.id,
+          userId: viewer.id,
+          demoSessionId: writeFields.demoSessionId,
+        },
+      },
       select: { prototypeClickedAt: true },
     });
     if (!view?.prototypeClickedAt) {
@@ -234,6 +267,7 @@ export async function createReview(ideaId: string, viewer: AuthUser, input: Crea
     where: {
       testerId: viewer.id,
       contentHash,
+      ...visibility,
     },
     select: { id: true },
   });
@@ -278,6 +312,7 @@ export async function createReview(ideaId: string, viewer: AuthUser, input: Crea
         notifyAtLaunch: input.notifyAtLaunch,
         durationSeconds: input.durationSeconds,
         contentHash,
+        ...writeFields,
       },
     });
 
@@ -304,9 +339,13 @@ export async function createReview(ideaId: string, viewer: AuthUser, input: Crea
 
 export async function rateReviewHelpful(
   reviewId: string,
-  founder: AuthUser,
+  founder: ServerAuthUser,
   input: RateReviewHelpfulInput,
 ) {
+  if (founder.isDemo && input.flagReason) {
+    throw new AppError(403, 'DEMO_RESTRICTED', 'Sign up to do this for real.');
+  }
+
   const review = await prisma.review.findUnique({
     where: { id: reviewId },
     include: {
@@ -320,6 +359,10 @@ export async function rateReviewHelpful(
     throw new AppError(404, 'REVIEW_NOT_FOUND', 'Review not found');
   }
 
+  if (review.isDemoContent && review.demoSessionId !== getViewerDemoSessionId(founder)) {
+    throw new AppError(404, 'REVIEW_NOT_FOUND', 'Review not found');
+  }
+
   if (review.idea.founderId !== founder.id && !founder.isAdmin) {
     throw new AppError(
       403,
@@ -328,6 +371,7 @@ export async function rateReviewHelpful(
     );
   }
 
+  const writeFields = getDemoWriteFields(founder);
   const updated = await prisma.$transaction(async (tx) => {
     const res = await tx.review.update({
       where: { id: review.id },
@@ -356,6 +400,7 @@ export async function rateReviewHelpful(
             ideaTitle: review.idea.title,
             reviewId: review.id,
           },
+          ...writeFields,
         },
       });
     }

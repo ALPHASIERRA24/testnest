@@ -6,6 +6,7 @@ import {
   type ResetPasswordInput,
   type SignupInput,
 } from '@testnest/shared';
+import { isDemoModeEnabled } from '../../config/env.js';
 import { generateOpaqueToken, hashToken, signAccessToken } from '../../lib/jwt.js';
 import { sendPasswordResetEmail, sendVerificationEmail } from '../../lib/mailer.js';
 import { prisma } from '../../lib/prisma.js';
@@ -215,14 +216,103 @@ export async function resendVerification(userId: string): Promise<void> {
   await createAndSendVerifyToken(user.id, user.email, user.name);
 }
 
+export async function demoLogin(as: 'founder' | 'tester'): Promise<SessionResult> {
+  if (!isDemoModeEnabled()) {
+    throw new AppError(404, 'NOT_FOUND', 'Demo mode is not enabled');
+  }
+
+  const username = as === 'founder' ? 'demo_founder' : 'demo_tester';
+  const email =
+    as === 'founder' ? 'demo_founder@demo.testnest.local' : 'demo_tester@demo.testnest.local';
+
+  let user = await prisma.user.findUnique({
+    where: { username },
+    select: USER_SELECT,
+  });
+
+  if (!user || user.deletedAt || !user.isDemo) {
+    const profileData =
+      as === 'founder'
+        ? {
+            ageGroup: 'AGE_25_34' as const,
+            city: 'Bengaluru',
+            state: 'Karnataka',
+            profession: 'BUSINESS_SALES' as const,
+            lifeStage: 'BUSINESS_OWNER' as const,
+            interests: ['FINTECH', 'AI_ML', 'SAAS', 'EDTECH'] as Array<
+              'FINTECH' | 'AI_ML' | 'SAAS' | 'EDTECH'
+            >,
+            problems: ['STARTING_BUSINESS', 'PRODUCTIVITY', 'SAVING_MONEY'] as Array<
+              'STARTING_BUSINESS' | 'PRODUCTIVITY' | 'SAVING_MONEY'
+            >,
+            bio: 'Demo founder exploring TestNest startup validation reports.',
+            company: 'TestNest Demo Labs',
+          }
+        : {
+            ageGroup: 'AGE_18_24' as const,
+            city: 'Pune',
+            state: 'Maharashtra',
+            profession: 'SOFTWARE_IT' as const,
+            lifeStage: 'EARLY_CAREER' as const,
+            interests: ['FINTECH', 'SAAS', 'EDTECH', 'HEALTHTECH', 'AI_ML'] as Array<
+              'FINTECH' | 'SAAS' | 'EDTECH' | 'HEALTHTECH' | 'AI_ML'
+            >,
+            problems: ['SAVING_MONEY', 'PRODUCTIVITY', 'CAREER_GROWTH'] as Array<
+              'SAVING_MONEY' | 'PRODUCTIVITY' | 'CAREER_GROWTH'
+            >,
+            bio: 'Demo product tester trying early Indian startup prototypes.',
+          };
+
+    user = await prisma.user.upsert({
+      where: { email },
+      update: {
+        username,
+        isDemo: true,
+        emailVerified: true,
+        onboardingCompleted: true,
+        isBanned: false,
+        deletedAt: null,
+        role: as === 'founder' ? 'BOTH' : 'TESTER',
+      },
+      create: {
+        email,
+        username,
+        name: as === 'founder' ? 'Aarav Mehta (Demo Founder)' : 'Riya Nair (Demo Tester)',
+        role: as === 'founder' ? 'BOTH' : 'TESTER',
+        isDemo: true,
+        emailVerified: true,
+        onboardingCompleted: true,
+        linkedinVerified: as === 'founder',
+        consentAt: new Date(),
+        reputation: as === 'founder' ? 85 : 64,
+        reputationTier: as === 'founder' ? 'TOP' : 'TRUSTED',
+        currentStreak: 4,
+        longestStreak: 7,
+        profile: {
+          create: profileData,
+        },
+        creditLedger: {
+          create: {
+            amount: CREDITS.SIGNUP_BONUS,
+            reason: 'SIGNUP_BONUS',
+          },
+        },
+      },
+      select: USER_SELECT,
+    });
+  }
+
+  return issueSessionTokens(toAuthUser(user));
+}
+
 export async function forgotPassword(email: string): Promise<void> {
   const user = await prisma.user.findUnique({
     where: { email },
-    select: { id: true, email: true, name: true, deletedAt: true, isBanned: true },
+    select: { id: true, email: true, name: true, deletedAt: true, isBanned: true, isDemo: true },
   });
 
-  // Always succeed silently to prevent account enumeration.
-  if (!user || user.deletedAt || user.isBanned) {
+  // Always succeed silently to prevent account enumeration and block demo emails.
+  if (!user || user.deletedAt || user.isBanned || user.isDemo) {
     return;
   }
 
@@ -243,10 +333,15 @@ export async function resetPassword(input: ResetPasswordInput): Promise<void> {
   const tokenHash = hashToken(input.token);
   const record = await prisma.emailToken.findUnique({
     where: { tokenHash },
+    include: { user: { select: { isDemo: true } } },
   });
 
   if (!record || record.type !== 'RESET' || record.usedAt) {
     throw new AppError(400, 'INVALID_TOKEN', 'Reset link is invalid or already used');
+  }
+
+  if (record.user.isDemo) {
+    throw new AppError(403, 'DEMO_RESTRICTED', 'Sign up to do this for real.');
   }
 
   if (record.expiresAt.getTime() <= Date.now()) {

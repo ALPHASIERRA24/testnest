@@ -26,6 +26,7 @@
     "db:push": "npm run prisma:push -w apps/api",
     "db:studio": "npm run prisma:studio -w apps/api",
     "seed": "npm run seed -w apps/api",
+    "seed:demo": "npm run seed:demo -w apps/api",
     "prepare": "husky"
   },
   "devDependencies": {

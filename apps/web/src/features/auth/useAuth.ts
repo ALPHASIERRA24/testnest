@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchAuthProviders,
   fetchCurrentUser,
+  loginAsDemo,
   loginWithEmail,
   logoutSession,
   signupWithEmail,
@@ -30,6 +31,14 @@ export function useAuth() {
     },
   });
 
+  const demoLoginMutation = useMutation({
+    mutationFn: loginAsDemo,
+    onSuccess: (nextUser) => {
+      queryClient.clear();
+      queryClient.setQueryData(AUTH_QUERY_KEY, nextUser);
+    },
+  });
+
   const signupMutation = useMutation({
     mutationFn: signupWithEmail,
     onSuccess: (nextUser) => {
@@ -40,6 +49,7 @@ export function useAuth() {
   const logoutMutation = useMutation({
     mutationFn: logoutSession,
     onSuccess: () => {
+      queryClient.clear();
       queryClient.setQueryData(AUTH_QUERY_KEY, null);
     },
   });
@@ -51,6 +61,8 @@ export function useAuth() {
     refetch,
     login: loginMutation.mutateAsync,
     isLoggingIn: loginMutation.isPending,
+    demoLogin: demoLoginMutation.mutateAsync,
+    isDemoLoggingIn: demoLoginMutation.isPending,
     signup: signupMutation.mutateAsync,
     isSigningUp: signupMutation.isPending,
     logout: logoutMutation.mutateAsync,

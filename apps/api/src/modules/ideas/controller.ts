@@ -9,7 +9,7 @@ export async function createIdeaController(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const idea = await ideasService.createIdea(req.authUser!.id, req.body as IdeaUpsertInput);
+    const idea = await ideasService.createIdea(req.authUser!, req.body as IdeaUpsertInput);
     res.status(201).json({ idea });
   } catch (err) {
     next(err);
@@ -24,7 +24,7 @@ export async function updateIdeaController(
   try {
     const idea = await ideasService.updateIdea(
       String(req.params.id ?? ''),
-      req.authUser!.id,
+      req.authUser!,
       req.body as IdeaUpsertInput,
     );
     res.status(200).json({ idea });
@@ -39,7 +39,7 @@ export async function publishIdeaController(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const idea = await ideasService.publishIdea(String(req.params.id ?? ''), req.authUser!.id);
+    const idea = await ideasService.publishIdea(String(req.params.id ?? ''), req.authUser!);
     res.status(200).json({ idea });
   } catch (err) {
     next(err);
@@ -52,7 +52,7 @@ export async function closeIdeaController(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const idea = await ideasService.closeIdea(String(req.params.id ?? ''), req.authUser!.id);
+    const idea = await ideasService.closeIdea(String(req.params.id ?? ''), req.authUser!);
     res.status(200).json({ idea });
   } catch (err) {
     next(err);
@@ -65,7 +65,7 @@ export async function listMyIdeasController(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const items = await ideasService.listMyIdeas(req.authUser!.id);
+    const items = await ideasService.listMyIdeas(req.authUser!);
     res.status(200).json({ items });
   } catch (err) {
     next(err);
@@ -83,7 +83,7 @@ export async function exploreIdeasController(
       next(new AppError(400, 'VALIDATION_ERROR', 'Invalid query filters', parsed.error.flatten()));
       return;
     }
-    const result = await ideasService.exploreIdeas(parsed.data);
+    const result = await ideasService.exploreIdeas(parsed.data, req.authUser);
     res.status(200).json(result);
   } catch (err) {
     next(err);
@@ -111,7 +111,7 @@ export async function acceptTermsController(
   try {
     const result = await ideasService.acceptConfidentialityTerms(
       String(req.params.id ?? ''),
-      req.authUser!.id,
+      req.authUser!,
     );
     res.status(200).json(result);
   } catch (err) {

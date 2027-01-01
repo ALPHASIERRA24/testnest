@@ -27,6 +27,7 @@ export async function computeMatchesForIdea(ideaId: string): Promise<number> {
       onboardingCompleted: true,
       deletedAt: null,
       isBanned: false,
+      ...(idea.isDemoContent ? { isDemo: true } : {}),
       profile: { isNot: null },
     },
     select: {
@@ -99,6 +100,7 @@ export async function computeMatchesForTester(testerId: string): Promise<number>
   const liveIdeas = await prisma.idea.findMany({
     where: {
       status: 'LIVE',
+      isDemoContent: false,
       founderId: { not: testerId },
     },
     include: { target: true },

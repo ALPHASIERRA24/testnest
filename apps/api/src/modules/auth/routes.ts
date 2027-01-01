@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  demoLoginSchema,
   forgotPasswordSchema,
   loginSchema,
   resetPasswordSchema,
@@ -7,9 +8,11 @@ import {
   verifyEmailSchema,
 } from '@testnest/shared';
 import { requireAuth } from '../../middleware/auth.js';
+import { blockDemoUsers } from '../../middleware/demo.js';
 import { authRateLimiter } from '../../middleware/rateLimit.js';
 import { validateBody } from '../../middleware/validate.js';
 import {
+  demoLoginController,
   forgotPasswordController,
   loginController,
   logoutController,
@@ -31,6 +34,7 @@ authRouter.get('/me', requireAuth, meController);
 
 authRouter.post('/signup', authRateLimiter, validateBody(signupSchema), signupController);
 authRouter.post('/login', authRateLimiter, validateBody(loginSchema), loginController);
+authRouter.post('/demo-login', authRateLimiter, validateBody(demoLoginSchema), demoLoginController);
 authRouter.post('/logout', logoutController);
 authRouter.post('/refresh', authRateLimiter, refreshController);
 authRouter.post(
@@ -39,7 +43,13 @@ authRouter.post(
   validateBody(verifyEmailSchema),
   verifyEmailController,
 );
-authRouter.post('/resend-verification', authRateLimiter, requireAuth, resendVerificationController);
+authRouter.post(
+  '/resend-verification',
+  authRateLimiter,
+  requireAuth,
+  blockDemoUsers,
+  resendVerificationController,
+);
 authRouter.post(
   '/forgot-password',
   authRateLimiter,

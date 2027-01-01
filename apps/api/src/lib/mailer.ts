@@ -15,6 +15,10 @@ export const testOutbox: OutgoingEmail[] = [];
 const resendClient = env.RESEND_API_KEY ? new Resend(env.RESEND_API_KEY) : null;
 
 async function sendEmail(email: OutgoingEmail): Promise<void> {
+  if (email.to.endsWith('@demo.testnest.local')) {
+    return;
+  }
+
   if (env.NODE_ENV === 'test') {
     testOutbox.push(email);
     return;

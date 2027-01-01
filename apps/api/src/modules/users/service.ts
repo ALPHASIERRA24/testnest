@@ -6,6 +6,8 @@ import {
   type PublicProfile,
   type UpdateProfileInput,
 } from '@testnest/shared';
+import type { ServerAuthUser } from '../../lib/demo.js';
+import { getDemoVisibilityWhere } from '../../lib/demo.js';
 import { prisma } from '../../lib/prisma.js';
 import { toAuthUser, USER_SELECT } from '../../middleware/auth.js';
 import { AppError } from '../../middleware/errorHandler.js';
@@ -254,9 +256,12 @@ export async function updateMyProfile(userId: string, input: UpdateProfileInput)
 
 export async function getPublicProfile(
   rawUsername: string,
-  viewerId?: string,
+  viewerOrId?: ServerAuthUser | string,
 ): Promise<PublicProfile> {
   const username = rawUsername.trim().toLowerCase();
+  const viewer = typeof viewerOrId === 'string' ? undefined : viewerOrId;
+  const viewerId = typeof viewerOrId === 'string' ? viewerOrId : viewerOrId?.id;
+  const visibility = getDemoVisibilityWhere(viewer);
 
   const user = await prisma.user.findUnique({
     where: { username },
@@ -287,6 +292,7 @@ export async function getPublicProfile(
         where: {
           visibility: 'PUBLIC',
           status: { in: ['LIVE', 'CLOSED'] },
+          ...visibility,
         },
         orderBy: { createdAt: 'desc' },
         take: 20,
@@ -304,7 +310,7 @@ export async function getPublicProfile(
         select: {
           followers: true,
           following: true,
-          reviews: true,
+          reviews: { where: visibility },
         },
       },
     },

@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import type { SearchQuery } from '@testnest/shared';
 import { searchQuerySchema } from '@testnest/shared';
+import type { ServerAuthUser } from '../../lib/demo.js';
+import { getViewerDemoSessionId } from '../../lib/demo.js';
 import { prisma } from '../../lib/prisma.js';
 import { requireAuth } from '../../middleware/auth.js';
 import { AppError } from '../../middleware/errorHandler.js';
@@ -16,8 +18,9 @@ function buildPrefixTsQuery(raw: string): string | null {
   return words.map((w) => `${w}:*`).join(' & ');
 }
 
-export async function runSearch(query: SearchQuery) {
+export async function runSearch(query: SearchQuery, viewer?: ServerAuthUser) {
   const prefixQuery = buildPrefixTsQuery(query.q);
+  const demoSessionId = getViewerDemoSessionId(viewer) ?? null;
   const wantIdeas = query.type === 'all' || query.type === 'ideas';
   const wantPeople = query.type === 'all' || query.type === 'people';
 
@@ -57,6 +60,10 @@ export async function runSearch(query: SearchQuery) {
         JOIN "User" u ON u.id = i."founderId"
         WHERE i.visibility = 'PUBLIC'
           AND i.status IN ('LIVE', 'CLOSED')
+          AND (
+            i."isDemoContent" = false
+            OR (${demoSessionId}::text IS NOT NULL AND i."demoSessionId" = ${demoSessionId}::text)
+          )
           AND u."deletedAt" IS NULL
           AND u."isBanned" = false
           AND i."searchVector" @@ (
@@ -128,7 +135,7 @@ searchRouter.get('/', requireAuth, async (req, res, next) => {
       );
       return;
     }
-    const results = await runSearch(parsed.data);
+    const results = await runSearch(parsed.data, req.authUser);
     res.status(200).json(results);
   } catch (err) {
     next(err);
