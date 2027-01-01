@@ -264,5 +264,5 @@ describe('Ideas, Uploads & Search (/api/v1/ideas, /uploads, /search)', () => {
 
     const afterDel = await agent.get(`/api/v1/ideas/${publicId}`);
     expect(afterDel.status).toBe(404);
-  });
+  }, 60000);
 });

@@ -73,7 +73,7 @@ erDiagram
 
 | Module / Export                 | Location                      | Why `X` is used in `Y`                                                                                                                                                 |
 | ------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env`, `getActiveDatabaseUrl()` | `apps/api/src/config/env.ts`  | Validates `.env` variables at startup with Zod. Switches cleanly between `DATABASE_URL` (`dev`) and `TEST_DATABASE_URL` (`NODE_ENV === 'test'`).                       |
+| `env`, `getActiveDatabaseUrl()` | `apps/api/src/config/env.ts`  | Validates `.env` variables at startup with Zod. Switches cleanly between `DATABASE_URL` (`dev`) and `DATABASE_URL_TEST` (`NODE_ENV === 'test'`).                       |
 | `prisma`                        | `apps/api/src/lib/prisma.ts`  | Exports a single reused `PrismaClient` instance so hot-reloading in dev does not exhaust Postgres connection limits.                                                   |
 | `logger`                        | `apps/api/src/lib/logger.ts`  | Uses **Pino** structured JSON logging (faster than `console.log`, and redacts sensitive auth fields in HTTP logs).                                                     |
 | `seed.ts`                       | `apps/api/prisma/seed.ts`     | Populates `4` `Badge` rows, `demo_founder`, `demo_tester`, `seed_idea_1` (_KhataSplit_), and computes `IdeaMatch` rows so local dev always has realistic starter data. |
@@ -159,7 +159,7 @@ sequenceDiagram
   participant DB as Neon (User, Account, RefreshToken)
 
   U->>API: POST /api/v1/auth/login (or signup)
-  API->>DB: Verify Argon2 password hash
+  API->>DB: Verify bcryptjs password hash
   API->>DB: Store hashed opaque refreshToken (RefreshToken)
   API-->>U: Set-Cookie: tn_access (JWT 15m, httpOnly) + tn_refresh (httpOnly)
 
@@ -173,7 +173,7 @@ sequenceDiagram
 
 | Symbol / File                                                                             | What it does                                                                 | Why it is used                                                                                                                                                    |
 | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `argon2` (`modules/auth/service.ts`)                                                      | Memory-hard password hashing                                                 | Stronger against GPU brute-force cracking than plain bcrypt or SHA-256.                                                                                           |
+| `bcryptjs` (`modules/auth/service.ts`)                                                    | Adaptive slow password hashing (`BCRYPT_COST = 12`, pure JS)                 | Intentionally slows brute-force password guessing while avoiding native C++ build friction across OSes.                                                           |
 | `signAccessToken`, `verifyAccessToken`, `generateOpaqueToken`, `hashToken` (`lib/jwt.ts`) | Signs 15-min JWTs; creates & hashes opaque refresh/email tokens              | Keeping access tokens short-lived (`15m`) limits exposure, while hashing refresh tokens in Postgres lets `/logout` and rotation immediately revoke stolen tokens. |
 | `httpOnly` cookies (`tn_access`, `tn_refresh`, `tn_oauth_state`)                          | Browser cookies inaccessible to JS                                           | Unlike `localStorage`, JavaScript (and XSS attacks) cannot read `httpOnly` cookies.                                                                               |
 | `buildAuthorizationUrl`, `exchangeCodeForProfile` (`modules/auth/oauth.ts`)               | Implements Google, GitHub, and LinkedIn OAuth 2.0                            | Uses CSRF `state` cookie (`tn_oauth_state`), links accounts by verified email (`Account` table), and sets `linkedinVerified: true` for LinkedIn users.            |

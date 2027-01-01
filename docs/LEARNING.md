@@ -32,3 +32,29 @@ When someone uses TestNest:
 | **M12**   | Credits ledger, Razorpay test payments + webhooks, auto-refunds, investor flow           | _Coming after M12 completes_                                                         |
 | **M13**   | Admin panel, DPDP data export/delete, landing page polish, Playwright E2E                | _Coming after M13 completes_                                                         |
 | **M14**   | Render + Vercel + Neon production deploy, demo seed, OpenAPI `/docs`, README             | _Coming after M14 completes_                                                         |
+
+---
+
+## Launch Readiness Log
+
+### L1 — Clean-up and Consistency
+
+**What changed & which files moved:**
+
+- Moved planning docs (`plan.md`, `launch-plan.md`) into `docs/planning/`, brand docs and archive artwork (`TESTNEST_BRAND.md`, `testnest-final-brand/`) into `docs/brand/`, and the unused Neon CLI template file `neon.ts` into `docs/archive/neon.ts` (and updated `eslint.config.mjs` to ignore `docs/archive/**`).
+- Removed unused `@neon/env` and `@neon/config` from root `package.json`, added `"engines": { "node": ">=22" }`, created `.nvmrc` (`22`), and bumped CI in `.github/workflows/ci.yml` from Node `20` (EOL) to Node `22` LTS.
+- Fixed the `@types/express` mismatch in `apps/api/package.json` from `^5.0.0` down to `^4.17.21` to match runtime `express` `^4.21.2`.
+- Corrected docs in `docs/ARCHITECTURE-SLIDES-M0-M5.md`, `docs/milestones/M0-setup.md`, `docs/milestones/M1-data-model.md`, and `docs/TECH_ARCHITECTURE_SPEC.md` (`bcryptjs` with `BCRYPT_COST = 12` instead of `argon2`, `DATABASE_URL_TEST` instead of `TEST_DATABASE_URL`, and removed local machine paths), and added a root `.env.example` overview.
+
+**Key engineering concepts in plain words:**
+
+- **Type definitions must match runtime packages:** `@types/express` only provides TypeScript compile-time types; using v5 types against v4 runtime code can let you write APIs that compile cleanly but fail at runtime.
+- **Why `.nvmrc` + `engines` exist:** Different laptops and CI servers run different Node versions unless pinned explicitly (`22` LTS).
+- **Why `bcryptjs` (`cost = 12`):** `bcryptjs` intentionally performs $2^{12}$ rounds of work per password hash so brute-force attackers are slowed dramatically, while pure JS avoids OS-specific C++ native compiler issues (at high traffic, moving hashing to a worker thread keeps the Node event loop free).
+- **Why secret scans & `.gitignore` check before making a repo public:** Git keeps old file versions forever in commit history—scanning every commit before pushing ensures no database URLs or API keys ever leak publicly.
+
+**How to check it yourself:**
+
+1. Run `ls` (or `dir`) in the repo root to see the clean top-level folder structure.
+2. Run `node -v` (your machine runs `v26.14.0`, satisfying `>=22`).
+3. Run `npm run build && npm run lint && npm run typecheck && npm test` to confirm everything builds, typechecks against Express 4 types, and passes all 54 tests.

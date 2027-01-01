@@ -138,7 +138,7 @@ Running `npm run seed` executes `tsx prisma/seed.ts`:
 ## 3. Try These Hands-On Experiments
 
 1. **Browse your live Neon tables in Prisma Studio:**
-   Run `npm run db:studio` in `D:\TestNest`. Open the browser URL it prints and inspect `User`, `Profile`, `Idea`, `IdeaTarget`, `Badge`, and `CreditLedger` populated by `npm run seed`.
+   Run `npm run db:studio` from the repository root. Open the browser URL it prints and inspect `User`, `Profile`, `Idea`, `IdeaTarget`, `Badge`, and `CreditLedger` populated by `npm run seed`.
 2. **Test idempotency yourself:**
    Run `npm run seed` twice in a row in PowerShell. Refresh Prisma Studio and verify there is still only 1 `demo_founder`, 1 `demo_tester`, and 4 `Badge`s.
 3. **Inspect the generated SQL:**

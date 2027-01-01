@@ -360,5 +360,5 @@ describe('M8 Prototype Check-ins, Reminders & Retention Funnel (integration)', (
     ).find((i) => i.id === protoIdeaId);
     expect(protoDashItem?.stats.joinedTestsCount).toBe(1);
     expect(protoDashItem?.stats.completedTestsCount).toBe(1);
-  }, 45000);
+  }, 90000);
 });

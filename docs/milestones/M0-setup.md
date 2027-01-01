@@ -95,7 +95,7 @@ Why does `packages/shared` exist? Because both the React form and the Express AP
    - `.env.example` is committed to Git so anyone cloning the repo knows which environment variables are needed.
 
 2. **[apps/api/src/config/env.ts](../../apps/api/src/config/env.ts)**
-   - Loads `apps/api/.env` using `fileURLToPath(new URL('../../.env', import.meta.url))` so it finds `.env` whether you run commands from `D:\TestNest` or `D:\TestNest\apps\api`.
+   - Loads `apps/api/.env` using `fileURLToPath(new URL('../../.env', import.meta.url))` so it finds `.env` whether you run commands from the repository root or inside `apps/api`.
    - Validates `process.env` with Zod (`envSchema.safeParse(process.env)`).
    - If a required variable like `DATABASE_URL` is missing, the app throws immediately with a clear list of missing fields instead of failing randomly later.
    - Keys needed in later milestones (`GOOGLE_CLIENT_ID`, `AI_API_KEY`, `RAZORPAY_KEY_ID`, etc.) are wrapped with `optionalNonEmpty` so empty strings in `.env` become `undefined` and don't crash M0.
