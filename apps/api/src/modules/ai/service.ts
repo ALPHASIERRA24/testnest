@@ -58,7 +58,7 @@ export async function generateIdeaAiSummary(
     throw new AppError(
       503,
       'AI_NOT_CONFIGURED',
-      'AI feedback summary is not configured yet. Add AI_API_KEY in apps/api/.env.',
+      'AI feedback summary is not configured yet. Add AI_API_KEY and AI_MODEL in apps/api/.env.',
     );
   }
 
@@ -195,7 +195,7 @@ export async function requestIdeaAiResearchReport(
     throw new AppError(
       503,
       'AI_RESEARCH_NOT_CONFIGURED',
-      'AI research requires AI_API_KEY and TAVILY_API_KEY in apps/api/.env.',
+      'AI research requires AI_API_KEY, AI_MODEL, and TAVILY_API_KEY in apps/api/.env.',
     );
   }
 

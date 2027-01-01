@@ -102,16 +102,17 @@ function extractJsonObject(raw: string): unknown {
 
 async function generateJsonText(systemPrompt: string, userPrompt: string): Promise<string> {
   const apiKey = env.AI_API_KEY;
-  if (!apiKey) {
-    throw new Error('AI_API_KEY is not configured');
+  const model = env.AI_MODEL;
+  if (!apiKey || !model) {
+    throw new Error('AI_API_KEY and AI_MODEL must be configured');
   }
 
   if (env.AI_PROVIDER === 'gemini') {
-    const model = env.AI_MODEL ?? 'gemini-2.0-flash';
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(45000),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
@@ -132,9 +133,9 @@ async function generateJsonText(systemPrompt: string, userPrompt: string): Promi
   }
 
   if (env.AI_PROVIDER === 'openai') {
-    const model = env.AI_MODEL ?? 'gpt-4o-mini';
     const res = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
+      signal: AbortSignal.timeout(45000),
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`,
@@ -160,9 +161,9 @@ async function generateJsonText(systemPrompt: string, userPrompt: string): Promi
   }
 
   // Anthropic Messages API
-  const model = env.AI_MODEL ?? 'claude-3-5-haiku-latest';
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
+    signal: AbortSignal.timeout(45000),
     headers: {
       'Content-Type': 'application/json',
       'x-api-key': apiKey,
@@ -223,7 +224,7 @@ export function sanitizeGroundedResearch(
 
 export class ProviderAiService implements AiService {
   isConfigured(): boolean {
-    return Boolean(env.AI_API_KEY);
+    return Boolean(env.AI_API_KEY && env.AI_MODEL);
   }
 
   async summarizeFeedback(params: {

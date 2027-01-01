@@ -14,6 +14,7 @@ const optionalNonEmpty = z
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
   WEB_URL: z.string().default('http://localhost:5173'),
   API_URL: z.string().default('http://localhost:4000'),
 
@@ -41,6 +42,7 @@ const envSchema = z.object({
   AI_API_KEY: optionalNonEmpty,
   AI_MODEL: optionalNonEmpty,
   TAVILY_API_KEY: optionalNonEmpty,
+  SENTRY_DSN: optionalNonEmpty,
 
   RAZORPAY_KEY_ID: optionalNonEmpty,
   RAZORPAY_KEY_SECRET: optionalNonEmpty,

@@ -28,7 +28,7 @@ function getAccessCookieOptions(): CookieOptions {
   return {
     httpOnly: true,
     secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
+    sameSite: 'lax',
     path: '/',
     maxAge: 15 * 60 * 1000,
   };
@@ -38,7 +38,7 @@ function getRefreshCookieOptions(): CookieOptions {
   return {
     httpOnly: true,
     secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
+    sameSite: 'lax',
     path: '/api/v1/auth',
     maxAge: 30 * 24 * 60 * 60 * 1000,
   };
@@ -60,8 +60,18 @@ function setSessionCookies(res: Response, accessToken: string, refreshToken: str
 }
 
 function clearSessionCookies(res: Response): void {
-  res.clearCookie(ACCESS_COOKIE_NAME, { path: '/' });
-  res.clearCookie(REFRESH_COOKIE_NAME, { path: '/api/v1/auth' });
+  res.clearCookie(ACCESS_COOKIE_NAME, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: 'lax',
+    path: '/',
+  });
+  res.clearCookie(REFRESH_COOKIE_NAME, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: 'lax',
+    path: '/api/v1/auth',
+  });
 }
 
 export async function signupController(

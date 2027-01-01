@@ -103,14 +103,15 @@ Re-exported cleanly from `packages/shared/src/index.ts` so backend controllers a
 
 ### Entry Points & Environment
 
-- **`config/env.ts`:** Validates environment variables via `zod` (`envSchema`) and exports `env` + `getActiveDatabaseUrl()` (picks `DATABASE_URL_TEST` when `NODE_ENV=test`).
-- **`app.ts`:** `createApp()` configures `helmet()`, `cors({ origin: allowedOrigins, credentials: true })`, `express.json({ limit: '1mb' })`, `cookieParser()`, `pinoHttp({ logger })`, health checks (`/health`, `/api/v1/health`), 22 router mounts under `/api/v1/*`, `notFoundHandler`, and `errorHandler`.
+- **`config/env.ts`:** Validates environment variables via `zod` (`envSchema`) and exports `env` (including `TRUST_PROXY_HOPS`, `AI_MODEL`, optional `SENTRY_DSN`) + `getActiveDatabaseUrl()` (picks `DATABASE_URL_TEST` when `NODE_ENV=test`).
+- **`app.ts`:** `createApp()` initializes optional Sentry (`initApiSentry()`), configures `app.set('trust proxy', env.TRUST_PROXY_HOPS)`, registers `helmet()`, `cors({ origin: allowedOrigins, credentials: true })`, `express.json({ limit: '1mb' })`, `cookieParser()`, `pinoHttp({ logger })`, health checks (`/health`, `/api/v1/health`), 22 router mounts under `/api/v1/*`, `notFoundHandler`, and `errorHandler`.
 - **`server.ts`:** Starts Express server on `env.PORT`, starts `pg-boss` via `startJobQueue()`, and handles graceful `SIGINT` / `SIGTERM` shutdown (`stopJobQueue()` -> `server.close()` -> `prisma.$disconnect()`).
 
 ### Core Libraries (`apps/api/src/lib/`)
 
 - **`prisma.ts`:** Singleton `PrismaClient` bound to `getActiveDatabaseUrl()`, cached on `globalThis` outside production.
 - **`jwt.ts`:** `signAccessToken(userId, role)` (`15m` HS256 JWT), `verifyAccessToken(token)`, `generateOpaqueToken()` (32 random bytes hex), `hashToken(rawToken)` (SHA-256 digest for stored refresh/email tokens).
+- **`sentry.ts`:** Optional `@sentry/node` wrapper (`initApiSentry`, `captureApiException`) active only when `SENTRY_DSN` is set, scrubbing `authorization`, `cookie`, `password`, `token`, and `secret` fields in `beforeSend`.
 - **`cloudinary.ts`:** `isCloudinaryConfigured()`, `createCloudinarySignature(params, apiSecret)` (sorted SHA-1 parameter digest), `signCloudinaryUpload(userId, resourceType)` (issues direct-upload signatures scoped to `testnest/ideas/<userId>`).
 - **`mailer.ts`:** Uses `Resend` SDK (`env.RESEND_API_KEY`) to deliver verification, password-reset, and reminder emails styled with Lotus-Pond HTML templates; falls back to an inspectable in-memory `testOutbox` in dev/test when unconfigured.
 - **`logger.ts`:** `pino` structured JSON logger.
@@ -226,14 +227,15 @@ PostgreSQL 16 (Neon Serverless Postgres in cloud environments) managed via Prism
 | :---- | :---------------------------------------------------------------------------------------- | :-------------------------- | :----------------------------------------------------------------------------------- |
 | API   | `DATABASE_URL`, `DIRECT_URL`                                                              | Required                    | Pooled Neon runtime DB + direct Postgres connection for Prisma migrate & `pg-boss`   |
 | API   | `DATABASE_URL_TEST`                                                                       | Test only                   | Overrides `DATABASE_URL` when `NODE_ENV=test`                                        |
-| API   | `PORT`, `WEB_URL`, `API_URL`, `NODE_ENV`                                                  | Defaults exist              | Server port (`4000`), CORS origin allowlist (`WEB_URL`), OAuth/email links           |
-| API   | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`                                                 | **Required in prod**        | Signs 15m JWTs and 30d refresh tokens (throws in prod if missing)                    |
+| API   | `PORT`, `TRUST_PROXY_HOPS`, `WEB_URL`, `API_URL`, `NODE_ENV`                              | Defaults exist              | Server port (`4000`), proxy hops (`0` local; `2` Vercel+Render), CORS (`WEB_URL`)    |
+| API   | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`                                                 | **Required in prod**        | Signs 15m JWTs and 30d `sameSite: 'lax'` refresh tokens (throws if missing)          |
 | API   | `RESEND_API_KEY`, `EMAIL_FROM`                                                            | Optional (Recommended prod) | Transactional emails via Resend; falls back to in-memory `testOutbox` if omitted     |
 | API   | `GOOGLE_*`, `GITHUB_*`, `LINKEDIN_*` (`CLIENT_ID`/`SECRET`)                               | Optional                    | Enables OAuth buttons; unconfigured providers report `503` cleanly                   |
 | API   | `CLOUDINARY_CLOUD_NAME`, `API_KEY`, `API_SECRET`                                          | Optional                    | Enables direct image/video uploads; `GET /uploads/status` reports `false` if omitted |
-| API   | `AI_PROVIDER` (`gemini`/`openai`/`anthropic`), `AI_API_KEY`, `AI_MODEL`, `TAVILY_API_KEY` | Optional                    | Enables AI feedback summaries & grounded research briefs                             |
+| API   | `AI_PROVIDER` (`gemini`/`openai`/`anthropic`), `AI_API_KEY`, `AI_MODEL`, `TAVILY_API_KEY` | Optional                    | Enables AI feedback summaries & grounded research briefs (`AI_MODEL` required)       |
+| API   | `SENTRY_DSN`                                                                              | Optional                    | Enables backend Sentry error tracking (scrubbing PII/tokens/cookies)                 |
 | API   | `RAZORPAY_KEY_ID`, `KEY_SECRET`, `WEBHOOK_SECRET`                                         | Optional (Phase 2)          | Env-validated for upcoming paid credit pack checkout                                 |
-| Web   | `VITE_API_URL`                                                                            | Prod deploy                 | Base origin for `apps/api` when frontend and backend are hosted separately           |
+| Web   | `VITE_API_URL`, `VITE_SENTRY_DSN`                                                         | Optional / Option A empty   | Leave `VITE_API_URL` empty with `apps/web/vercel.json` rewrite; optional web Sentry  |
 
 ---
 
@@ -243,20 +245,18 @@ PostgreSQL 16 (Neon Serverless Postgres in cloud environments) managed via Prism
 
 Triggered on `push` and `pull_request` to `main`: starts `postgres:16`, runs `npm ci`, `npm run db:generate`, `npm run db:migrate:deploy`, `npm run build`, `npm run lint`, `npm run typecheck`, and `npm test`.
 
-### Test Coverage Inventory (24 Test Files · 54 Tests)
+### Test Coverage Inventory (24 Test Files · 56 Tests)
 
 - **`@testnest/shared` (`1` file, `3` tests):** `enums.test.ts`
-- **`@testnest/api` (`14` files, `35` tests):** `app.test.ts`, `db.test.ts`, `auth.test.ts`, `users.test.ts`, `ideas.test.ts`, `matching.test.ts`, `scoreMatch.test.ts`, `feedback.test.ts`, `quality.test.ts`, `reports.test.ts`, `buildHumanReport.test.ts`, `checkins.test.ts`, `ai.test.ts`, `launchPack.test.ts`
+- **`@testnest/api` (`14` files, `37` tests):** `app.test.ts`, `db.test.ts`, `auth.test.ts`, `users.test.ts`, `ideas.test.ts`, `matching.test.ts`, `scoreMatch.test.ts`, `feedback.test.ts`, `quality.test.ts`, `reports.test.ts`, `buildHumanReport.test.ts`, `checkins.test.ts`, `ai.test.ts`, `launchPack.test.ts`
 - **`@testnest/web` (`9` files, `16` tests):** `HomePage.test.tsx`, `AuthPages.test.tsx`, `OnboardingPages.test.tsx`, `IdeasPages.test.tsx`, `FeedPage.test.tsx`, `ReviewPage.test.tsx`, `TestsPage.test.tsx`, `IdeaReportPage.test.tsx`, `LaunchPackPages.test.tsx`
 
 ### Hosting Topology & Pre-Scale Hardening Notes
 
-- **Recommended Hosting:**
-  - `apps/web` -> Static CDN (**Vercel** or **Cloudflare Pages**)
-  - `apps/api` -> Always-on Node 22 container (**Render**, **Railway**, or **Fly.io** — _not_ serverless functions, because `server.ts` runs `app.listen()` + `pg-boss` worker polling)
+- **Recommended Hosting (Option A First-Party Rewrite):**
+  - `apps/web` -> Static CDN on **Vercel** with `apps/web/vercel.json` proxying `/api/:path*` to the Render API so auth cookies stay first-party (`sameSite: 'lax'`) across all browsers including Safari/iOS.
+  - `apps/api` -> Always-on Node 22 container (**Render**, **Railway**, or **Fly.io** — _not_ serverless functions, because `server.ts` runs `app.listen()` + `pg-boss` worker polling) with `TRUST_PROXY_HOPS` configured.
   - Database -> **Neon Serverless PostgreSQL**
 - **Known Gaps Before High-Concurrency Scale:**
-  1. **Add `app.set('trust proxy', 1)` in `apps/api/src/app.ts`:** Required behind cloud reverse proxies so `express-rate-limit` tracks individual client IPs (`X-Forwarded-For`) instead of throttling all users behind one proxy IP.
-  2. **Multi-replica scaling:** Replace in-memory `express-rate-limit` store with Redis/Upstash and extract `pg-boss` workers into a standalone worker service when scaling beyond 1 API instance.
-  3. **Frontend bundle splitting:** Split heavy report/editor routes using `React.lazy()` to shrink the `~575 kB` main JS chunk built by Vite.
-  4. **Production observability & E2E:** Add crash/latency telemetry (e.g., Sentry), configure production `RESEND_API_KEY`, and add Playwright browser E2E checks in CI.
+  1. **Multi-replica scaling:** Replace in-memory `express-rate-limit` store with Redis/Upstash and extract `pg-boss` workers into a standalone worker service when scaling beyond 1 API instance.
+  2. **Production ops & E2E:** Set `RESEND_API_KEY`, configure `SENTRY_DSN` / `VITE_SENTRY_DSN`, and add Playwright browser E2E checks in CI.

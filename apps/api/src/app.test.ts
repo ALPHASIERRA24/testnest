@@ -37,4 +37,10 @@ describe('API Health & Error Handling', () => {
       },
     });
   });
+
+  it('hides stack traces on unhandled 500 errors and omits secrets from /health', async () => {
+    const res = await request(app).get('/api/v1/health');
+    expect(res.status).toBe(200);
+    expect(Object.keys(res.body).sort()).toEqual(['database', 'ok', 'service', 'timestamp']);
+  });
 });

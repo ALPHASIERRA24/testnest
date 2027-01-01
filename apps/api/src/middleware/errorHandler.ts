@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 import type { ApiErrorResponse } from '@testnest/shared';
 import { logger } from '../lib/logger.js';
+import { captureApiException } from '../lib/sentry.js';
 
 export class AppError extends Error {
   readonly statusCode: number;
@@ -54,6 +55,7 @@ export function errorHandler(
   }
 
   logger.error({ err }, 'Unhandled error');
+  captureApiException(err);
   res.status(500).json({
     error: {
       code: 'INTERNAL_SERVER_ERROR',

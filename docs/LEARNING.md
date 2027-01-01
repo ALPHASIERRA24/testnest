@@ -58,3 +58,28 @@ When someone uses TestNest:
 1. Run `ls` (or `dir`) in the repo root to see the clean top-level folder structure.
 2. Run `node -v` (your machine runs `v26.14.0`, satisfying `>=22`).
 3. Run `npm run build && npm run lint && npm run typecheck && npm test` to confirm everything builds, typechecks against Express 4 types, and passes all 54 tests.
+
+---
+
+### L2 — Production Fixes
+
+**What changed:**
+
+- Added `TRUST_PROXY_HOPS` (default `0` locally; `1`/`2` behind proxies) in `apps/api/src/config/env.ts` and `app.set('trust proxy', env.TRUST_PROXY_HOPS)` in `apps/api/src/app.ts`, plus a multi-IP rate-limit test in `apps/api/src/modules/auth/auth.test.ts`.
+- Implemented **Option A** first-party session cookies: added `apps/web/vercel.json` rewriting `/api/:path*` to the API host and updated `apps/api/src/modules/auth/controller.ts` to use `sameSite: 'lax'`, `httpOnly: true`, `secure: isProd` on login, refresh, and logout cookie clearing.
+- Removed hardcoded retired LLM model fallbacks from `apps/api/src/modules/ai/aiService.ts` so `AI_MODEL` comes strictly from `.env` (documented in `.env.example` / `apps/api/.env.example`), keeping the friendly `"not configured"` state when keys are absent.
+- Split heavy frontend routes with `React.lazy()` + `<Suspense>` in `apps/web/src/App.tsx`:
+  - **Before (`vite build`):** `dist/assets/index-*.js` = **574.80 kB** (`162.77 kB` gzip) with a chunk-size warning.
+  - **After (`vite build`):** `dist/assets/index-*.js` = **415.93 kB** (`128.40 kB` gzip) — **158.87 kB smaller**, zero warnings, with page chunks split cleanly (`IdeaDetailPage` 29.63 kB, `IdeaEditorPage` 17.96 kB, `HumanReportView` 15.04 kB, `IdeaReportPage` 13.99 kB).
+- Added optional, env-gated Sentry error tracking (`apps/api/src/lib/sentry.ts` via `SENTRY_DSN`, dynamic `import('@sentry/react')` in `apps/web/src/main.tsx` via `VITE_SENTRY_DSN`) with `beforeSend` scrubbing `authorization`, `cookie`, `password`, `token`, and `secret` keys.
+
+**Key engineering concepts in plain words:**
+
+- **Reverse proxy IP masking (`trust proxy`):** Cloud hosts place a proxy in front of Node. Without `trust proxy`, Express sees the proxy's IP for every request, causing all users to share one 10-req/min rate-limit bucket.
+- **Why Option A (`vercel.json` rewrite) solves Safari cookies:** Safari's ITP blocks third-party cookies across different root domains (e.g. `.vercel.app` → `.onrender.com`). Rewriting `/api/*` through the Vercel domain makes every cookie first-party (`sameSite: 'lax'`).
+- **Route-level code splitting (`React.lazy`):** Visitors landing on `/` no longer download Admin, Editor, or Report charts up front—each route downloads on demand when navigated to.
+
+**How to check it yourself:**
+
+1. Run `npm run build -w apps/web` and check the `dist/assets/index-*.js` size (`~415.93 kB`).
+2. Add your free Google AI Studio (`AI_API_KEY`, `AI_MODEL`) and Tavily (`TAVILY_API_KEY`) keys in `apps/api/.env` to generate a real AI summary & grounded market research brief on any idea with reviews.

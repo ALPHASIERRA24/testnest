@@ -7,6 +7,7 @@ import type { HealthResponse } from '@testnest/shared';
 import { env } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { prisma } from './lib/prisma.js';
+import { initApiSentry } from './lib/sentry.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { authRouter } from './modules/auth/routes.js';
 import { adminRouter } from './modules/admin/routes.js';
@@ -29,7 +30,9 @@ import { uploadsRouter } from './modules/uploads/routes.js';
 import { meRouter, usersRouter } from './modules/users/routes.js';
 
 export function createApp() {
+  initApiSentry();
   const app = express();
+  app.set('trust proxy', env.TRUST_PROXY_HOPS);
 
   const allowedOrigins = env.WEB_URL.split(',')
     .map((origin) => origin.trim())

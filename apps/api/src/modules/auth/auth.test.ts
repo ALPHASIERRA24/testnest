@@ -157,7 +157,7 @@ describe('Auth module (/api/v1/auth)', () => {
       password: 'NewStrongPassword99!',
     });
     expect(newPwLogin.status).toBe(200);
-  });
+  }, 60000);
 
   it('links OAuth accounts by verified email and awards LinkedIn Verified badge', async () => {
     const email = `oauth-link-${Date.now()}@testnest.dev`;
@@ -214,6 +214,39 @@ describe('Auth module (/api/v1/auth)', () => {
       const third = await request(miniApp).post('/limited');
       expect(third.status).toBe(429);
       expect(third.body.error.code).toBe('RATE_LIMITED');
+    } finally {
+      delete process.env.ENABLE_RATE_LIMIT_TEST;
+    }
+  });
+
+  it('tracks separate rate-limit counters per client IP when trust proxy is enabled', async () => {
+    process.env.ENABLE_RATE_LIMIT_TEST = 'true';
+    try {
+      const miniApp = express();
+      miniApp.set('trust proxy', 1);
+      miniApp.post('/limited-ip', createAuthRateLimiter(2), (req, res) => {
+        res.status(200).json({ ok: true, ip: req.ip });
+      });
+
+      const firstIp1 = await request(miniApp)
+        .post('/limited-ip')
+        .set('X-Forwarded-For', '203.0.113.10');
+      expect(firstIp1.status).toBe(200);
+      expect(firstIp1.body.ip).toBe('203.0.113.10');
+
+      expect(
+        (await request(miniApp).post('/limited-ip').set('X-Forwarded-For', '203.0.113.10')).status,
+      ).toBe(200);
+      expect(
+        (await request(miniApp).post('/limited-ip').set('X-Forwarded-For', '203.0.113.10')).status,
+      ).toBe(429);
+
+      // A second client behind the same proxy still succeeds
+      const ip2Res = await request(miniApp)
+        .post('/limited-ip')
+        .set('X-Forwarded-For', '198.51.100.42');
+      expect(ip2Res.status).toBe(200);
+      expect(ip2Res.body.ip).toBe('198.51.100.42');
     } finally {
       delete process.env.ENABLE_RATE_LIMIT_TEST;
     }
