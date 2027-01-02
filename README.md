@@ -4,7 +4,7 @@
 _TestNest — Where ideas get tested before they fly._
 
 [![CI](https://img.shields.io/badge/CI-GitHub%20Actions-125C3A?style=flat-square&logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
-[![Vitest](https://img.shields.io/badge/Vitest-64%20unit%20%26%20integration%20passing-125C3A?style=flat-square)](packages/shared)
+[![Vitest](https://img.shields.io/badge/Vitest-65%20unit%20%26%20integration%20passing-125C3A?style=flat-square)](packages/shared)
 [![Playwright E2E](https://img.shields.io/badge/Playwright%20E2E-2%20specs%20passing-125C3A?style=flat-square)](e2e/golden-path.spec.ts)
 [![OpenAPI 3.0](https://img.shields.io/badge/OpenAPI%203.0-%2Fdocs-FFB9CF?style=flat-square&labelColor=125C3A)](apps/api/src/lib/openapi.ts)
 
@@ -110,10 +110,10 @@ All tests run cleanly against PostgreSQL 16 (and real built API + Vite SPA for P
 | Workspace / Suite           |     Files / Specs     | Passing Tests  | Statement / Line Coverage | Branch Coverage | Highlights                                                                                                    |
 | :-------------------------- | :-------------------: | :------------: | :-----------------------: | :-------------: | :------------------------------------------------------------------------------------------------------------ |
 | **`@testnest/shared`**      |       `1` file        |   `3` passed   |        **85.75%**         |     66.66%      | Zod schemas, domain enums, credit rules                                                                       |
-| **`@testnest/api`**         |      `15` files       |  `42` passed   |        **71.15%**         |     67.42%      | `matching` (95.4%), `checkins` (93.9%), `feed` (93.5%), `users` (92.7%), `reports` (91.8%), `openapi` (99.8%) |
+| **`@testnest/api`**         |      `15` files       |  `43` passed   |        **71.15%**         |     67.42%      | `matching` (95.4%), `checkins` (93.9%), `feed` (93.5%), `users` (92.7%), `reports` (91.8%), `openapi` (99.8%) |
 | **`@testnest/web`**         |      `11` files       |  `19` passed   |        **44.23%**         |     62.70%      | Single-flight 401 refresh lock (`api.ts` 98.7%), auth guards, dashboard, report charts                        |
 | **Playwright E2E (`e2e/`)** |       `1` spec        |   `2` passed   |             —             |        —        | `/docs` Swagger UI + full Founder -> Tester -> PMF Report golden path                                         |
-| **Total Automated Suite**   | **27 Vitest + 1 E2E** | **66 passing** |             —             |        —        | Runs in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on every PR to `main`                          |
+| **Total Automated Suite**   | **27 Vitest + 1 E2E** | **67 passing** |             —             |        —        | Runs in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on every PR to `main`                          |
 
 Key commands:
 

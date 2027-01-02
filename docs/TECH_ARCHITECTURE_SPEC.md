@@ -251,10 +251,10 @@ PostgreSQL 16 (Neon Serverless Postgres in cloud environments) managed via Prism
 
 Triggered on `push` and `pull_request` to `main`: starts `postgres:16`, runs `npm ci`, `npm run db:generate`, `npm run db:migrate:deploy`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test`, installs Playwright Chromium, and executes `npm run test:e2e`.
 
-### Test Coverage Inventory (27 Vitest Files · 64 Unit/Integration Tests + 2 Playwright E2E Specs)
+### Test Coverage Inventory (27 Vitest Files · 65 Unit/Integration Tests + 2 Playwright E2E Specs)
 
 - **`@testnest/shared` (`1` file, `3` tests · `85.75%` stmts/lines):** `enums.test.ts`
-- **`@testnest/api` (`15` files, `42` tests · `71.15%` stmts/lines):** `app.test.ts`, `db.test.ts`, `auth.test.ts`, `securityDemo.test.ts`, `users.test.ts`, `ideas.test.ts`, `matching.test.ts`, `scoreMatch.test.ts`, `feedback.test.ts`, `quality.test.ts`, `reports.test.ts`, `buildHumanReport.test.ts`, `checkins.test.ts`, `ai.test.ts`, `launchPack.test.ts`
+- **`@testnest/api` (`15` files, `43` tests · `71.15%` stmts/lines):** `app.test.ts`, `db.test.ts`, `auth.test.ts`, `securityDemo.test.ts`, `users.test.ts`, `ideas.test.ts`, `matching.test.ts`, `scoreMatch.test.ts`, `feedback.test.ts`, `quality.test.ts`, `reports.test.ts`, `buildHumanReport.test.ts`, `checkins.test.ts`, `ai.test.ts`, `launchPack.test.ts`
 - **`@testnest/web` (`11` files, `19` tests · `44.23%` stmts/lines):** `api.test.ts`, `HomePage.test.tsx`, `AuthPages.test.tsx`, `DemoUx.test.tsx`, `OnboardingPages.test.tsx`, `IdeasPages.test.tsx`, `FeedPage.test.tsx`, `ReviewPage.test.tsx`, `TestsPage.test.tsx`, `IdeaReportPage.test.tsx`, `LaunchPackPages.test.tsx`
 - **Playwright E2E (`1` spec, `2` tests):** `e2e/golden-path.spec.ts` (`/docs` Swagger UI + Founder signup/publish -> Tester feed/review -> Founder PMF report)
 

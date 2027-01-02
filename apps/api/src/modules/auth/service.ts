@@ -135,15 +135,6 @@ export async function refreshSession(rawRefreshToken: string | undefined): Promi
     throw new AppError(401, 'INVALID_REFRESH_TOKEN', 'Invalid refresh token');
   }
 
-  // Reuse detection: if an already-revoked refresh token is presented, revoke all sessions.
-  if (existingToken.revokedAt) {
-    await prisma.refreshToken.updateMany({
-      where: { userId: existingToken.userId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
-    throw new AppError(401, 'INVALID_REFRESH_TOKEN', 'Refresh token was already used');
-  }
-
   if (existingToken.expiresAt.getTime() <= Date.now()) {
     throw new AppError(401, 'EXPIRED_REFRESH_TOKEN', 'Refresh token expired');
   }
@@ -152,10 +143,19 @@ export async function refreshSession(rawRefreshToken: string | undefined): Promi
     throw new AppError(403, 'ACCOUNT_UNAVAILABLE', 'Account is suspended or deleted');
   }
 
-  await prisma.refreshToken.update({
-    where: { id: existingToken.id },
+  // Atomically claim & revoke this token; count === 0 signals prior or concurrent reuse.
+  const claimResult = await prisma.refreshToken.updateMany({
+    where: { id: existingToken.id, revokedAt: null },
     data: { revokedAt: new Date() },
   });
+
+  if (claimResult.count === 0) {
+    await prisma.refreshToken.updateMany({
+      where: { userId: existingToken.userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    throw new AppError(401, 'INVALID_REFRESH_TOKEN', 'Refresh token was already used');
+  }
 
   return issueSessionTokens(toAuthUser(existingToken.user));
 }

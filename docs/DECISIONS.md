@@ -80,8 +80,8 @@
 
 - **Context:** Windows local development + Linux CI/Render deploys need reliable, zero-C++-toolchain password hashing.
 - **Decision:** Async `bcryptjs` with work factor `12` (`await bcrypt.hash` / `await bcrypt.compare`).
-- **Why:** Pure JS/async wrapper avoids native node-gyp compilation failures across Windows & Render containers while keeping password cracking computationally expensive and non-blocking on the Node event loop.
-- **Trade-off:** ~200–350ms CPU cost per hash/compare vs ~100ms in native Argon2id; mitigated by `authRateLimiter` (`10/min/IP`).
+- **Why:** Pure JavaScript avoids native node-gyp/C++ compilation failures across Windows & Render containers while keeping password cracking computationally expensive. Note that `bcryptjs` runs on the main JS thread and **does not use the libuv thread pool** (unlike native `bcrypt`/`argon2`); its async API yields between chunks so other requests interleave cleanly.
+- **Trade-off:** ~200–350ms main-thread JS CPU work per hash/compare vs ~100ms offloaded to libuv threads in native Argon2id; mitigated by `authRateLimiter` (`10/min/IP`), with a clean upgrade path to native `argon2`/`bcrypt` or `worker_threads` at scale.
 
 ### ADR-10: PostgreSQL Generated `tsvector` GIN Full-Text Search over Algolia/Typesense
 

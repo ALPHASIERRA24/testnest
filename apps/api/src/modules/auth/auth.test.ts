@@ -159,6 +159,36 @@ describe('Auth module (/api/v1/auth)', () => {
     expect(newPwLogin.status).toBe(200);
   }, 60000);
 
+  it('allows only one success when two refreshes run in parallel with the same token', async () => {
+    const email = `auth-race-${Date.now()}@testnest.dev`;
+    createdEmails.push(email);
+
+    const signupRes = await request(app).post('/api/v1/auth/signup').send({
+      name: 'Race Tester',
+      email,
+      password: 'Password123!',
+      acceptedTerms: true,
+    });
+    expect(signupRes.status).toBe(201);
+
+    const cookies = signupRes.headers['set-cookie'] as unknown as string[];
+    const refreshCookie = cookies.find((c) => c.startsWith('tn_refresh='));
+    expect(refreshCookie).toBeDefined();
+
+    const [res1, res2] = await Promise.all([
+      request(app).post('/api/v1/auth/refresh').set('Cookie', refreshCookie!),
+      request(app).post('/api/v1/auth/refresh').set('Cookie', refreshCookie!),
+    ]);
+
+    const results = [res1, res2];
+    const successes = results.filter((r) => r.status === 200);
+    const failures = results.filter((r) => r.status === 401);
+
+    expect(successes).toHaveLength(1);
+    expect(failures).toHaveLength(1);
+    expect(failures[0]!.body.error.code).toBe('INVALID_REFRESH_TOKEN');
+  });
+
   it('links OAuth accounts by verified email and awards LinkedIn Verified badge', async () => {
     const email = `oauth-link-${Date.now()}@testnest.dev`;
     createdEmails.push(email);
