@@ -1,6 +1,8 @@
 # TestNest — Full Technical Architecture, Modules, Integrations & Deployment Spec
 
 > **Intended Audience:** External AI reviewers, startup CTOs, and incoming engineers. Every package version, class, function, route, database model, constant, and file path below reflects the exact verified repository state on `main`.
+>
+> **Companion Study Docs:** See [DECISIONS.md](./DECISIONS.md) for all architecture trade-offs, product pivots, security evolutions, and technical challenges solved, and [LEARNING.md](./LEARNING.md) for milestone-by-milestone engineering notes.
 
 ---
 
@@ -17,6 +19,8 @@ testnest/
 ├── docs/planning/            # Build plan & launch readiness roadmap (plan.md, launch-plan.md)
 ├── docs/brand/               # Lotus-Pond UI design system (TESTNEST_BRAND.md & brand artwork archive)
 ├── docs/milestones/          # Build history & learning notes (M0–M9 + v1 Launch Pack)
+├── docs/DECISIONS.md         # Architecture Decision Records (ADRs), product pivots & solved challenges
+├── docs/LEARNING.md          # Post-MVP launch lessons (L1–L3+)
 └── package.json              # Root scripts + Husky + lint-staged + ESLint 9 + Prettier 3
 ```
 
