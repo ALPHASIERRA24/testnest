@@ -80,7 +80,7 @@ Prerequisites: **Node.js >= 20**, **npm >= 10**, and a PostgreSQL 16 database UR
 
 ```bash
 # 1. Clone and install workspace dependencies
-git clone https://github.com/Aditya-1812/TestNest.git && cd TestNest && npm install
+git clone https://github.com/ALPHASIERRA24/testnest.git && cd testnest && npm install
 
 # 2. Configure API environment variables (edit DATABASE_URL & JWT secrets; copy for tests too)
 cp apps/api/.env.example apps/api/.env
@@ -138,7 +138,7 @@ TestNest/
 │       └── src/                    # app/ (RouteGuards), features/ (slice modules), pages/, components/
 ├── packages/shared/                # Shared Zod schemas, TypeScript types, enums & credit rules
 ├── e2e/                            # Playwright end-to-end specs (golden-path Founder -> Tester -> Report)
-├── docs/                           # Architecture, ADR, scaling, walkthrough & brand docs
+├── docs/                           # Architecture spec, ADRs, scaling guide & brand tokens
 └── .github/workflows/ci.yml        # GitHub Actions: Postgres 16 -> migrate -> build -> lint -> typecheck -> Vitest + E2E
 ```
 
@@ -149,6 +149,4 @@ TestNest/
 - **[docs/TECH_ARCHITECTURE_SPEC.md](docs/TECH_ARCHITECTURE_SPEC.md)** — Exhaustive engineering breakdown of every package, Prisma model, REST endpoint, class, and env variable.
 - **[docs/DECISIONS.md](docs/DECISIONS.md)** — 10 Architecture Decision Records (ADRs), product pivots, privacy evolutions, and solved engineering challenges.
 - **[docs/SCALING.md](docs/SCALING.md)** — What breaks at 10x / 100x traffic (DB connections, in-memory rate limits, `pg-boss` worker split, read caching) and concrete fixes.
-- **[docs/WALKTHROUGH.md](docs/WALKTHROUGH.md)** — End-to-end code trace of a Founder -> Match -> Tester -> Report lifecycle plus 7 CTO technical Q&As.
-- **[docs/LEARNING.md](docs/LEARNING.md)** — Milestone-by-milestone engineering notes (`L1–L4`) written for continuous study.
 - **[docs/brand/TESTNEST_BRAND.md](docs/brand/TESTNEST_BRAND.md)** — Lotus-Pond color palette, typography, and component design tokens.

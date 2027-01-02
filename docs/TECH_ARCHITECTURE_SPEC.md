@@ -2,7 +2,7 @@
 
 > **Intended Audience:** External AI reviewers, startup CTOs, and incoming engineers. Every package version, class, function, route, database model, constant, and file path below reflects the exact verified repository state on `main`.
 >
-> **Companion Study Docs:** See [DECISIONS.md](./DECISIONS.md) for all architecture trade-offs, product pivots, security evolutions, and technical challenges solved, [SCALING.md](./SCALING.md) for 10x/100x scaling blueprints, [WALKTHROUGH.md](./WALKTHROUGH.md) for an end-to-end code trace + CTO Q&A, and [LEARNING.md](./LEARNING.md) for milestone-by-milestone engineering notes.
+> **Companion Architecture Docs:** See [DECISIONS.md](./DECISIONS.md) for all architecture trade-offs, product pivots, security evolutions, and technical challenges solved, and [SCALING.md](./SCALING.md) for 10x/100x scaling blueprints.
 
 ---
 
@@ -17,13 +17,9 @@ testnest/
 ├── apps/web/                 # @testnest/web — React 18 SPA + Vite 7 + React Router 7 + TanStack Query 5 + Tailwind CSS 3
 ├── e2e/                      # Playwright Chromium golden-path end-to-end specs + OpenAPI /docs verification
 ├── .github/workflows/ci.yml  # CI pipeline (Postgres 16 -> Prisma migrate -> build -> lint -> typecheck -> Vitest + Playwright E2E)
-├── docs/planning/            # Build plan & launch readiness roadmap (plan.md, launch-plan.md)
 ├── docs/brand/               # Lotus-Pond UI design system (TESTNEST_BRAND.md & brand artwork archive)
-├── docs/milestones/          # Build history & learning notes (M0–M9 + v1 Launch Pack)
 ├── docs/DECISIONS.md         # Architecture Decision Records (ADRs), product pivots & solved challenges
 ├── docs/SCALING.md           # Bottlenecks and upgrade path for 10x / 100x concurrency
-├── docs/WALKTHROUGH.md       # Complete request lifecycle trace + CTO interview Q&A
-├── docs/LEARNING.md          # Post-MVP launch lessons (L1–L4+)
 └── package.json              # Root scripts + Husky + lint-staged + ESLint 9 + Prettier 3
 ```
 

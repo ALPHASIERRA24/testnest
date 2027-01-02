@@ -1,6 +1,6 @@
 # TestNest — Architecture Decisions, Product Pivots & Engineering Challenges
 
-> **Purpose:** Living study guide and Engineering Decision Record (ADR) for Aditya, future contributors, CTO reviews, and AI study sessions. Pair this with [TECH_ARCHITECTURE_SPEC.md](./TECH_ARCHITECTURE_SPEC.md) (exact modules, routes, packages, and DB schema) and [LEARNING.md](./LEARNING.md) (milestone-by-milestone engineering lessons).
+> **Purpose:** Engineering Decision Record (ADR) capturing key product pivots, security evolutions, architectural trade-offs, and production lessons learned while building TestNest. Pair this with [TECH_ARCHITECTURE_SPEC.md](./TECH_ARCHITECTURE_SPEC.md) (exact modules, routes, packages, and DB schema) and [SCALING.md](./SCALING.md) (10x/100x scaling blueprint).
 
 ---
 
@@ -116,7 +116,7 @@
 
 ---
 
-## 4. Study & Pre-Scale Roadmap Checklist (Next Milestones: L4 & L5)
+## 4. Launch Readiness Status
 
-- **L4 (Proof for Technical Reviewers):** Add `/docs` OpenAPI/Swagger explorer, Playwright E2E browser smoke tests + coverage badge, update `README.md`, create `docs/SCALING.md` (Redis/Upstash rate limiter & worker split for multi-replica scale), and `docs/WALKTHROUGH.md` (interview Q&A).
-- **L5 (Go Live at $0 / Minimal Cost):** Neon `main` branch -> Render Node 22 Web Service (`TRUST_PROXY_HOPS=2` if behind Vercel rewrite, health check `/api/v1/health`) -> Vercel static web (`apps/web/vercel.json`) -> update Google/GitHub/LinkedIn OAuth callbacks + Resend verified domain.
+- **L1–L4 Completed (Verified on `main`):** Repository & secret hygiene, Option A first-party Vercel rewrite + `TRUST_PROXY_HOPS` & env-validated `AI_MODEL`, strict `@demo.testnest.local` demo sandbox isolation, auto-generated OpenAPI 3.0.3 Swagger UI (`/docs`), Playwright Chromium E2E golden path (`npm run test:e2e`), V8 coverage telemetry (`66` passing automated checks across `shared`, `api`, `web`, and `e2e`), [README.md](../README.md), [DECISIONS.md](./DECISIONS.md), [SCALING.md](./SCALING.md), and [TECH_ARCHITECTURE_SPEC.md](./TECH_ARCHITECTURE_SPEC.md).
+- **L5 (Optional Public Hosting — Deferred):** Deploying to Render (`TRUST_PROXY_HOPS`, health check `/api/v1/health`) + Vercel (`apps/web/vercel.json`) + production OAuth/Resend callbacks when transitioning from local demos/evaluations to public traffic.

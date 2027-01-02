@@ -27,3 +27,10 @@ test-results/
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+# Local-only study notes, milestones & planning docs
+docs/LEARNING.md
+docs/WALKTHROUGH.md
+docs/ARCHITECTURE-SLIDES-M0-M5.md
+docs/milestones/
+docs/planning/
