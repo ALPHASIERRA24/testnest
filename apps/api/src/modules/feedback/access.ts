@@ -1,5 +1,5 @@
 import type { ServerAuthUser } from '../../lib/demo.js';
-import { getDemoWriteFields, getViewerDemoSessionId } from '../../lib/demo.js';
+import { canViewerAccessIdea, getDemoWriteFields } from '../../lib/demo.js';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { MATCH_THRESHOLD } from '../matching/scoreMatch.js';
@@ -12,17 +12,16 @@ export async function assertIdeaReadable(
   const idea = await prisma.idea.findUnique({
     where: { id: ideaId },
     include: {
+      founder: {
+        select: { email: true },
+      },
       customQuestions: {
         orderBy: { order: 'asc' },
       },
     },
   });
 
-  if (!idea) {
-    throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
-  }
-
-  if (idea.isDemoContent && idea.demoSessionId !== getViewerDemoSessionId(viewer)) {
+  if (!idea || !canViewerAccessIdea(idea, viewer)) {
     throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
   }
 

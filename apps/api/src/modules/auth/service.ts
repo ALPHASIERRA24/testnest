@@ -225,12 +225,13 @@ export async function demoLogin(as: 'founder' | 'tester'): Promise<SessionResult
   const email =
     as === 'founder' ? 'demo_founder@demo.testnest.local' : 'demo_tester@demo.testnest.local';
 
+  const expectedRole = as === 'founder' ? 'FOUNDER' : 'TESTER';
   let user = await prisma.user.findUnique({
     where: { username },
     select: USER_SELECT,
   });
 
-  if (!user || user.deletedAt || !user.isDemo) {
+  if (!user || user.deletedAt || !user.isDemo || user.role !== expectedRole) {
     const profileData =
       as === 'founder'
         ? {
@@ -272,13 +273,13 @@ export async function demoLogin(as: 'founder' | 'tester'): Promise<SessionResult
         onboardingCompleted: true,
         isBanned: false,
         deletedAt: null,
-        role: as === 'founder' ? 'BOTH' : 'TESTER',
+        role: as === 'founder' ? 'FOUNDER' : 'TESTER',
       },
       create: {
         email,
         username,
         name: as === 'founder' ? 'Aarav Mehta (Demo Founder)' : 'Riya Nair (Demo Tester)',
-        role: as === 'founder' ? 'BOTH' : 'TESTER',
+        role: as === 'founder' ? 'FOUNDER' : 'TESTER',
         isDemo: true,
         emailVerified: true,
         onboardingCompleted: true,

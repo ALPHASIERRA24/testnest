@@ -5,7 +5,7 @@ import type {
   HumanReportData,
 } from '@testnest/shared';
 import type { ServerAuthUser } from '../../lib/demo.js';
-import { getDemoVisibilityWhere, getViewerDemoSessionId } from '../../lib/demo.js';
+import { canViewerAccessIdea, getDemoVisibilityWhere } from '../../lib/demo.js';
 import { generateOpaqueToken } from '../../lib/jwt.js';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../middleware/errorHandler.js';
@@ -117,6 +117,9 @@ async function loadIdeaReportData(
   const idea = await prisma.idea.findUnique({
     where: { id: ideaId },
     include: {
+      founder: {
+        select: { email: true },
+      },
       versions: {
         orderBy: { number: 'asc' },
         select: { number: true },
@@ -131,7 +134,7 @@ async function loadIdeaReportData(
     },
   });
 
-  if (!idea || (idea.isDemoContent && idea.demoSessionId !== getViewerDemoSessionId(viewer))) {
+  if (!idea || !canViewerAccessIdea(idea, viewer)) {
     throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
   }
 
@@ -236,10 +239,16 @@ export async function getFounderIdeaReport(
 ): Promise<HumanReportData> {
   const idea = await prisma.idea.findUnique({
     where: { id: ideaId },
-    select: { id: true, founderId: true, isDemoContent: true, demoSessionId: true },
+    select: {
+      id: true,
+      founderId: true,
+      isDemoContent: true,
+      demoSessionId: true,
+      founder: { select: { email: true } },
+    },
   });
 
-  if (!idea || (idea.isDemoContent && idea.demoSessionId !== getViewerDemoSessionId(viewer))) {
+  if (!idea || !canViewerAccessIdea(idea, viewer)) {
     throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
   }
 

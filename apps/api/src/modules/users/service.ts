@@ -7,7 +7,7 @@ import {
   type UpdateProfileInput,
 } from '@testnest/shared';
 import type { ServerAuthUser } from '../../lib/demo.js';
-import { getDemoVisibilityWhere } from '../../lib/demo.js';
+import { getDemoVisibilityWhere, isSeededDemoUserEmail } from '../../lib/demo.js';
 import { prisma } from '../../lib/prisma.js';
 import { toAuthUser, USER_SELECT } from '../../middleware/auth.js';
 import { AppError } from '../../middleware/errorHandler.js';
@@ -267,6 +267,7 @@ export async function getPublicProfile(
     where: { username },
     select: {
       id: true,
+      email: true,
       username: true,
       name: true,
       avatarUrl: true,
@@ -316,7 +317,13 @@ export async function getPublicProfile(
     },
   });
 
-  if (!user || user.deletedAt || user.isBanned || !user.username) {
+  if (
+    !user ||
+    user.deletedAt ||
+    user.isBanned ||
+    !user.username ||
+    (viewer?.isDemo && !isSeededDemoUserEmail(user.email))
+  ) {
     throw new AppError(404, 'USER_NOT_FOUND', 'User not found');
   }
 

@@ -21,6 +21,7 @@ function buildPrefixTsQuery(raw: string): string | null {
 export async function runSearch(query: SearchQuery, viewer?: ServerAuthUser) {
   const prefixQuery = buildPrefixTsQuery(query.q);
   const demoSessionId = getViewerDemoSessionId(viewer) ?? null;
+  const isDemoViewer = Boolean(viewer?.isDemo);
   const wantIdeas = query.type === 'all' || query.type === 'ideas';
   const wantPeople = query.type === 'all' || query.type === 'people';
 
@@ -61,8 +62,14 @@ export async function runSearch(query: SearchQuery, viewer?: ServerAuthUser) {
         WHERE i.visibility = 'PUBLIC'
           AND i.status IN ('LIVE', 'CLOSED')
           AND (
-            i."isDemoContent" = false
-            OR (${demoSessionId}::text IS NOT NULL AND i."demoSessionId" = ${demoSessionId}::text)
+            (${isDemoViewer} = false AND i."isDemoContent" = false)
+            OR (
+              ${isDemoViewer} = true
+              AND (
+                (${demoSessionId}::text IS NOT NULL AND i."demoSessionId" = ${demoSessionId}::text)
+                OR (i."isDemoContent" = false AND u.email LIKE '%@demo.testnest.local')
+              )
+            )
           )
           AND u."deletedAt" IS NULL
           AND u."isBanned" = false
@@ -110,6 +117,7 @@ export async function runSearch(query: SearchQuery, viewer?: ServerAuthUser) {
           AND u."isBanned" = false
           AND u."onboardingCompleted" = true
           AND u.username IS NOT NULL
+          AND (${isDemoViewer} = false OR u.email LIKE '%@demo.testnest.local')
           AND u."searchVector" @@ (
             CASE
               WHEN ${prefixQuery !== null} THEN to_tsquery('simple', ${prefixQuery ?? ''})

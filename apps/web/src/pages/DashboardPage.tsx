@@ -7,11 +7,13 @@ import { SiteHeader } from '@/components/layout/SiteHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useAuth } from '@/features/auth/useAuth';
 import { DeleteIdeaButton } from '@/features/ideas/DeleteIdeaButton';
 import { fetchFounderDashboard } from '@/features/reports/api';
 import { useAppMode } from '@/features/users/useMode';
 
 export function DashboardPage() {
+  const { user } = useAuth();
   const { mode, setMode, canSwitch } = useAppMode();
   const { data, isLoading, isError } = useQuery({
     queryKey: ['me', 'dashboard'],
@@ -224,7 +226,10 @@ export function DashboardPage() {
                               >
                                 Details
                               </Link>
-                              <DeleteIdeaButton ideaId={item.id} ideaTitle={item.title} />
+                              {!(
+                                user?.isDemo &&
+                                (item.id.startsWith('demo_') || item.id.startsWith('seed_'))
+                              ) && <DeleteIdeaButton ideaId={item.id} ideaTitle={item.title} />}
                             </div>
                           </CardContent>
                         </Card>

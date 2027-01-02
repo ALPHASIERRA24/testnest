@@ -213,7 +213,10 @@ export function PublicProfilePage() {
                               >
                                 {idea.status === 'DRAFT' ? 'Edit draft' : 'View report'}
                               </Link>
-                              <DeleteIdeaButton ideaId={idea.id} ideaTitle={idea.title} />
+                              {!(
+                                user?.isDemo &&
+                                (idea.id.startsWith('demo_') || idea.id.startsWith('seed_'))
+                              ) && <DeleteIdeaButton ideaId={idea.id} ideaTitle={idea.title} />}
                             </div>
                           </li>
                         ))}

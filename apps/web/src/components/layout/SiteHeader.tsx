@@ -105,8 +105,8 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-petal/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-content items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-4">
+      <div className="mx-auto flex max-w-content items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:gap-4">
+        <div className="flex shrink-0 items-center gap-3 lg:gap-4">
           <Link
             to="/"
             className="flex shrink-0 items-center rounded-control px-2 py-1"
@@ -122,7 +122,7 @@ export function SiteHeader() {
           {user?.onboardingCompleted && (
             <Link
               to="/explore"
-              className="hidden items-center gap-1.5 text-sm font-medium text-muted hover:text-ink sm:inline-flex"
+              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-muted hover:text-ink sm:inline-flex"
             >
               <Compass className="h-4 w-4" />
               Explore
@@ -133,14 +133,14 @@ export function SiteHeader() {
             <>
               <Link
                 to="/feed"
-                className="hidden items-center gap-1.5 text-sm font-medium text-muted hover:text-ink sm:inline-flex"
+                className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-muted hover:text-ink sm:inline-flex"
               >
                 <Sparkles className="h-4 w-4" />
                 Feed
               </Link>
               <Link
                 to="/tests"
-                className="hidden items-center gap-1.5 text-sm font-medium text-muted hover:text-ink sm:inline-flex"
+                className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-muted hover:text-ink sm:inline-flex"
               >
                 <ClipboardList className="h-4 w-4" />
                 Tests
@@ -151,7 +151,7 @@ export function SiteHeader() {
           {user?.onboardingCompleted && mode === 'FOUNDER' && (
             <Link
               to="/dashboard"
-              className="hidden items-center gap-1.5 text-sm font-medium text-muted hover:text-ink sm:inline-flex"
+              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-muted hover:text-ink sm:inline-flex"
             >
               <BarChart3 className="h-4 w-4" />
               Dashboard
@@ -160,7 +160,10 @@ export function SiteHeader() {
         </div>
 
         {user?.onboardingCompleted && (
-          <div ref={searchWrapRef} className="relative hidden flex-1 max-w-xs md:block">
+          <div
+            ref={searchWrapRef}
+            className="relative mx-2 hidden min-w-[140px] max-w-[200px] flex-1 md:block lg:max-w-[260px]"
+          >
             <form onSubmit={handleSearchSubmit}>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <Input
@@ -220,7 +223,10 @@ export function SiteHeader() {
           </div>
         )}
 
-        <nav className="flex items-center gap-2 sm:gap-2.5" aria-label="Account navigation">
+        <nav
+          className="flex shrink-0 items-center gap-2 sm:gap-2.5"
+          aria-label="Account navigation"
+        >
           {user ? (
             <>
               {user.onboardingCompleted && (
@@ -228,16 +234,16 @@ export function SiteHeader() {
                   {mode === 'FOUNDER' && (
                     <Link
                       to="/ideas/new"
-                      className="hidden h-9 items-center gap-1 rounded-lg bg-accent px-3 text-sm font-medium text-accent-foreground hover:bg-accent/90 sm:inline-flex"
+                      className="hidden h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-accent px-3 text-sm font-medium text-accent-foreground hover:bg-accent/90 sm:inline-flex"
                     >
-                      <Plus className="h-4 w-4" />
+                      <Plus className="h-4 w-4 shrink-0" />
                       Post idea
                     </Link>
                   )}
 
                   {canSwitch ? (
                     <div
-                      className="hidden items-center rounded-lg border border-border bg-canvas p-0.5 sm:inline-flex"
+                      className="hidden shrink-0 items-center rounded-lg border border-border bg-canvas p-0.5 sm:inline-flex"
                       role="group"
                       aria-label="Workspace mode"
                     >
@@ -265,14 +271,17 @@ export function SiteHeader() {
                       </button>
                     </div>
                   ) : (
-                    <Badge variant="outline" className="hidden sm:inline-flex">
+                    <Badge
+                      variant="outline"
+                      className="hidden shrink-0 whitespace-nowrap sm:inline-flex"
+                    >
                       {mode === 'FOUNDER' ? 'Founder' : 'Tester'}
                     </Badge>
                   )}
                 </>
               )}
 
-              <div className="hidden items-center gap-1.5 text-sm xl:flex">
+              <div className="hidden shrink-0 items-center gap-1.5 text-sm 2xl:flex">
                 {user.username ? (
                   <Link
                     to={`/u/${user.username}`}
@@ -314,13 +323,15 @@ export function SiteHeader() {
                       <Shield className="h-4 w-4 text-accent" />
                     </Link>
                   )}
-                  <Link
-                    to="/settings"
-                    aria-label="Settings"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-sm font-medium text-ink hover:bg-canvas"
-                  >
-                    <Settings className="h-4 w-4" />
-                  </Link>
+                  {!user.isDemo && (
+                    <Link
+                      to="/settings"
+                      aria-label="Settings"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-sm font-medium text-ink hover:bg-canvas"
+                    >
+                      <Settings className="h-4 w-4" />
+                    </Link>
+                  )}
                 </>
               )}
 

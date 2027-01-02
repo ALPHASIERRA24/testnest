@@ -324,7 +324,7 @@ export function HomePage() {
           <div>
             {/* 1. Hero: Petal background, headline on left, opening-picture.svg on right */}
             <section className="mx-auto max-w-content px-4 pt-8 pb-12 sm:px-6 lg:py-14">
-              <div className="relative overflow-hidden rounded-card bg-petal">
+              <div className="relative rounded-card bg-petal">
                 <div className="grid items-center gap-6 lg:grid-cols-12">
                   {/* Left column: Hero headline + actions */}
                   <div className="relative z-10 space-y-6 lg:col-span-6">

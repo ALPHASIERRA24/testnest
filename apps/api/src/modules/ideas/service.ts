@@ -2,6 +2,8 @@ import { Prisma } from '@prisma/client';
 import type { ExploreIdeasQuery, IdeaSummary, IdeaUpsertInput } from '@testnest/shared';
 import type { ServerAuthUser } from '../../lib/demo.js';
 import {
+  canViewerAccessIdea,
+  getDemoIdeaVisibilityWhere,
   getDemoVisibilityWhere,
   getDemoWriteFields,
   getViewerDemoSessionId,
@@ -15,6 +17,7 @@ const IDEA_DETAIL_INCLUDE = {
   founder: {
     select: {
       id: true,
+      email: true,
       username: true,
       name: true,
       avatarUrl: true,
@@ -74,7 +77,13 @@ function formatIdeaDetail(idea: Prisma.IdeaGetPayload<{ include: typeof IDEA_DET
     currentVersion: idea.currentVersion,
     createdAt: idea.createdAt.toISOString(),
     updatedAt: idea.updatedAt.toISOString(),
-    founder: idea.founder,
+    founder: {
+      id: idea.founder.id,
+      username: idea.founder.username,
+      name: idea.founder.name,
+      avatarUrl: idea.founder.avatarUrl,
+      linkedinVerified: idea.founder.linkedinVerified,
+    },
     target: idea.target
       ? {
           ageGroups: idea.target.ageGroups,
@@ -151,7 +160,13 @@ function formatIdeaSummary(
     startsAt: idea.startsAt?.toISOString() ?? null,
     endsAt: idea.endsAt?.toISOString() ?? null,
     createdAt: idea.createdAt.toISOString(),
-    founder: idea.founder,
+    founder: {
+      id: idea.founder.id,
+      username: idea.founder.username,
+      name: idea.founder.name,
+      avatarUrl: idea.founder.avatarUrl,
+      linkedinVerified: idea.founder.linkedinVerified,
+    },
     coverImageUrl: idea.media[0]?.url ?? null,
     counts: {
       reactions: idea._count.reactions,
@@ -242,6 +257,13 @@ export async function updateIdea(ideaId: string, founder: ServerAuthUser, input:
   }
   if (existing.founderId !== founder.id) {
     throw new AppError(403, 'FORBIDDEN', 'Only the founder can edit this idea');
+  }
+  if (founder.isDemo && !existing.isDemoContent) {
+    throw new AppError(
+      403,
+      'DEMO_RESTRICTED',
+      'Baseline demo ideas are read-only. Sign up to edit or create your own.',
+    );
   }
   if (existing.status !== 'DRAFT') {
     throw new AppError(
@@ -351,6 +373,13 @@ export async function publishIdea(ideaId: string, founder: ServerAuthUser) {
   if (existing.founderId !== founder.id) {
     throw new AppError(403, 'FORBIDDEN', 'Only the founder can publish this idea');
   }
+  if (founder.isDemo && !existing.isDemoContent) {
+    throw new AppError(
+      403,
+      'DEMO_RESTRICTED',
+      'Baseline demo ideas are read-only. Sign up to manage your own ideas.',
+    );
+  }
   if (existing.status !== 'DRAFT') {
     throw new AppError(400, 'ALREADY_PUBLISHED', 'This idea is already published or closed');
   }
@@ -394,6 +423,13 @@ export async function closeIdea(ideaId: string, founder: ServerAuthUser) {
   if (existing.founderId !== founder.id) {
     throw new AppError(403, 'FORBIDDEN', 'Only the founder can close this idea');
   }
+  if (founder.isDemo && !existing.isDemoContent) {
+    throw new AppError(
+      403,
+      'DEMO_RESTRICTED',
+      'Baseline demo ideas cannot be closed in demo mode. Sign up to do this for real.',
+    );
+  }
   if (existing.status !== 'LIVE') {
     throw new AppError(400, 'NOT_LIVE', 'Only live ideas can be closed');
   }
@@ -428,6 +464,13 @@ export async function deleteIdea(
   }
   if (existing.founderId !== actor.id && !actor.isAdmin) {
     throw new AppError(403, 'FORBIDDEN', 'Only the founder can delete this idea');
+  }
+  if (actor.isDemo && !existing.isDemoContent) {
+    throw new AppError(
+      403,
+      'DEMO_RESTRICTED',
+      'Sign up to do this for real — you can only delete ideas created in your demo session.',
+    );
   }
 
   await prisma.$transaction([
@@ -478,10 +521,11 @@ export async function listMyIdeas(founder: ServerAuthUser): Promise<IdeaSummary[
 
 export async function exploreIdeas(query: ExploreIdeasQuery, viewer?: ServerAuthUser) {
   const visibility = getDemoVisibilityWhere(viewer);
+  const ideaVisibility = getDemoIdeaVisibilityWhere(viewer);
   const where: Prisma.IdeaWhereInput = {
     visibility: 'PUBLIC',
     status: { in: ['LIVE', 'CLOSED'] },
-    ...visibility,
+    ...ideaVisibility,
     ...(query.category ? { category: query.category } : {}),
     ...(query.stage ? { stage: query.stage } : {}),
     ...(query.track ? { track: query.track } : {}),
@@ -557,7 +601,7 @@ export async function getIdeaDetail(ideaId: string, viewer?: ServerAuthUser) {
     },
   });
 
-  if (!idea || (idea.isDemoContent && idea.demoSessionId !== getViewerDemoSessionId(viewer))) {
+  if (!idea || !canViewerAccessIdea(idea, viewer)) {
     throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
   }
 
@@ -617,7 +661,13 @@ export async function getIdeaDetail(ideaId: string, viewer?: ServerAuthUser) {
           durationDays: idea.durationDays,
           visibility: idea.visibility,
           status: idea.status,
-          founder: idea.founder,
+          founder: {
+            id: idea.founder.id,
+            username: idea.founder.username,
+            name: idea.founder.name,
+            avatarUrl: idea.founder.avatarUrl,
+            linkedinVerified: idea.founder.linkedinVerified,
+          },
         },
       };
     }
@@ -662,6 +712,7 @@ export async function acceptConfidentialityTerms(ideaId: string, viewer: ServerA
       status: true,
       isDemoContent: true,
       demoSessionId: true,
+      founder: { select: { email: true } },
     },
   });
 
@@ -669,7 +720,7 @@ export async function acceptConfidentialityTerms(ideaId: string, viewer: ServerA
     !idea ||
     idea.status === 'DRAFT' ||
     idea.status === 'HIDDEN' ||
-    (idea.isDemoContent && idea.demoSessionId !== getViewerDemoSessionId(viewer))
+    !canViewerAccessIdea(idea, viewer)
   ) {
     throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
   }
@@ -724,7 +775,7 @@ export async function getIdeaViewers(ideaId: string, viewer: ServerAuthUser) {
     select: { id: true, founderId: true, isDemoContent: true, demoSessionId: true },
   });
 
-  if (!idea || (idea.isDemoContent && idea.demoSessionId !== getViewerDemoSessionId(viewer))) {
+  if (!idea || !canViewerAccessIdea(idea, viewer)) {
     throw new AppError(404, 'IDEA_NOT_FOUND', 'Idea not found');
   }
 

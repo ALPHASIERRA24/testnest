@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
 import { resetDemoData } from '../../lib/demoSeed.js';
 import { testOutbox } from '../../lib/mailer.js';
@@ -10,6 +10,11 @@ describe('L3 Security, Write-Route Auth & Demo Mode Isolation', () => {
   const createdEmails: string[] = [];
   const createdIdeaIds: string[] = [];
   let prevDemoMode: string | undefined;
+
+  beforeAll(async () => {
+    // Wake Neon compute cleanly before timed test cases run.
+    await prisma.$queryRaw`SELECT 1`;
+  }, 45000);
 
   beforeEach(() => {
     testOutbox.length = 0;
@@ -322,18 +327,69 @@ describe('L3 Security, Write-Route Auth & Demo Mode Isolation', () => {
     expect((await visitor2Founder.get(`/api/v1/ideas/${demoIdeaId}`)).status).toBe(404);
     expect((await realFounder.agent.get(`/api/v1/ideas/${demoIdeaId}`)).status).toBe(404);
 
-    // Demo tester cannot access unmatched private idea (403 PRIVATE_IDEA)
+    // Demo tester cannot see or browse real founders' public ideas, private ideas, search, or profiles!
     const tester1 = request.agent(app);
     await tester1.post('/api/v1/auth/demo-login').send({ as: 'tester' });
-    const privAttempt = await tester1.get(`/api/v1/ideas/${privateIdeaId}`);
+    expect((await tester1.get(`/api/v1/ideas/${realIdeaId}`)).status).toBe(404);
+    expect((await tester1.get(`/api/v1/ideas/${privateIdeaId}`)).status).toBe(404);
+    expect((await tester1.get(`/api/v1/users/${realFounder.username}`)).status).toBe(404);
+
+    const demoExplore = await tester1.get('/api/v1/ideas');
+    expect(demoExplore.status).toBe(200);
+    expect((demoExplore.body.items as Array<{ id: string }>).some((i) => i.id === realIdeaId)).toBe(
+      false,
+    );
+
+    const demoSearch = await tester1.get('/api/v1/search?q=Real');
+    expect(demoSearch.status).toBe(200);
+    expect((demoSearch.body.ideas as Array<{ id: string }>).some((i) => i.id === realIdeaId)).toBe(
+      false,
+    );
+    expect(
+      (demoSearch.body.people as Array<{ username: string }>).some(
+        (p) => p.username === realFounder.username,
+      ),
+    ).toBe(false);
+
+    // Real non-demo user still receives 403 PRIVATE_IDEA on unmatched real private ideas
+    const otherRealUser = await signupUser('l3_other', true, true);
+    const privAttempt = await otherRealUser.agent.get(`/api/v1/ideas/${privateIdeaId}`);
     expect(privAttempt.status).toBe(403);
     expect(privAttempt.body.error.code).toBe('PRIVATE_IDEA');
 
-    // Two different demo_tester visitors can both review the same real idea independently!
+    // Seed one baseline demo idea under demo_founder to verify read-only protection & dual-tester isolation
+    const seededDemoIdea = await prisma.idea.create({
+      data: {
+        founderId: demoIdeaRes.body.idea.founderId as string,
+        title: 'Seeded Baseline Demo Idea',
+        pitch: 'Baseline demo startup for isolation and read-only delete testing.',
+        problem: 'Demo visitors should never delete baseline showcase startups for everyone.',
+        howItWorks: 'Baseline rows have isDemoContent=false with demo founder email.',
+        category: 'FINTECH',
+        stage: 'PROTOTYPE_READY',
+        track: 'THEORY',
+        durationDays: 14,
+        visibility: 'PUBLIC',
+        status: 'LIVE',
+        isDemoContent: false,
+        demoSessionId: '',
+        startsAt: new Date(),
+        endsAt: new Date(Date.now() + 14 * 86400000),
+      },
+      select: { id: true },
+    });
+    createdIdeaIds.push(seededDemoIdea.id);
+
+    // Demo founder cannot delete baseline seeded demo ideas (403 DEMO_RESTRICTED)
+    const delBaselineRes = await visitor1Founder.delete(`/api/v1/ideas/${seededDemoIdea.id}`);
+    expect(delBaselineRes.status).toBe(403);
+    expect(delBaselineRes.body.error.code).toBe('DEMO_RESTRICTED');
+
+    // Two different demo_tester visitors can both review the seeded demo idea independently!
     const tester2 = request.agent(app);
     await tester2.post('/api/v1/auth/demo-login').send({ as: 'tester' });
 
-    const r1 = await tester1.post(`/api/v1/ideas/${realIdeaId}/reviews`).send({
+    const r1 = await tester1.post(`/api/v1/ideas/${seededDemoIdea.id}/reviews`).send({
       problemSolved: 'Visitor 1 verified review feedback that only Visitor 1 should ever read.',
       payBand: 'INR_100_499',
       worry: 'Visitor 1 wants responsive mobile dashboards for fast founder checking.',
@@ -345,7 +401,7 @@ describe('L3 Security, Write-Route Auth & Demo Mode Isolation', () => {
     });
     expect(r1.status).toBe(201);
 
-    const r2 = await tester2.post(`/api/v1/ideas/${realIdeaId}/reviews`).send({
+    const r2 = await tester2.post(`/api/v1/ideas/${seededDemoIdea.id}/reviews`).send({
       problemSolved: 'Visitor 2 independent review feedback isolated cleanly per demo session.',
       payBand: 'INR_1_99',
       worry: 'Visitor 2 prefers automated alerts before weekend usage spikes begin.',
@@ -357,22 +413,17 @@ describe('L3 Security, Write-Route Auth & Demo Mode Isolation', () => {
     });
     expect(r2.status).toBe(201);
 
-    // Real founder report shows 0 reviews (demo visitor reviews never pollute real user reports)
-    const realReport = await realFounder.agent.get(`/api/v1/ideas/${realIdeaId}/report`);
-    expect(realReport.status).toBe(200);
-    expect(realReport.body.report.headline.totalReviews).toBe(0);
-
     // Enforce 10/hr demo write rate limit per IP when enabled
     process.env.ENABLE_DEMO_RATE_LIMIT_TEST = 'true';
     for (let i = 0; i < 10; i++) {
       const okRes = await tester2
-        .post(`/api/v1/ideas/${realIdeaId}/reactions`)
+        .post(`/api/v1/ideas/${seededDemoIdea.id}/reactions`)
         .set('X-Forwarded-For', '198.51.100.77')
         .send({ value: i % 2 === 0 ? 'USE' : 'MAYBE' });
       expect(okRes.status).toBe(200);
     }
     const eleventh = await tester2
-      .post(`/api/v1/ideas/${realIdeaId}/reactions`)
+      .post(`/api/v1/ideas/${seededDemoIdea.id}/reactions`)
       .set('X-Forwarded-For', '198.51.100.77')
       .send({ value: 'USE' });
     expect(eleventh.status).toBe(429);

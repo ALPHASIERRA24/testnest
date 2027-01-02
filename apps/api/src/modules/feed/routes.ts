@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { ServerAuthUser } from '../../lib/demo.js';
-import { getDemoVisibilityWhere } from '../../lib/demo.js';
+import { getDemoIdeaVisibilityWhere, getDemoVisibilityWhere } from '../../lib/demo.js';
 import { prisma } from '../../lib/prisma.js';
 import { requireAuth } from '../../middleware/auth.js';
 import { MATCH_THRESHOLD } from '../matching/scoreMatch.js';
@@ -84,6 +84,7 @@ export async function getMatchedFeed(viewerOrId: ServerAuthUser | string) {
   const viewer = typeof viewerOrId === 'string' ? undefined : viewerOrId;
   const userId = typeof viewerOrId === 'string' ? viewerOrId : viewerOrId.id;
   const visibility = getDemoVisibilityWhere(viewer);
+  const ideaVisibility = getDemoIdeaVisibilityWhere(viewer);
   const feedIdeaInclude = buildFeedIdeaInclude(visibility);
 
   const matches = await prisma.ideaMatch.findMany({
@@ -93,7 +94,7 @@ export async function getMatchedFeed(viewerOrId: ServerAuthUser | string) {
       idea: {
         status: 'LIVE',
         founderId: { not: userId },
-        ...visibility,
+        ...ideaVisibility,
         reviews: {
           none: { testerId: userId, ...visibility },
         },
@@ -127,7 +128,7 @@ export async function getMatchedFeed(viewerOrId: ServerAuthUser | string) {
         status: 'LIVE',
         founderId: { not: userId },
         id: { notIn: matchedIds },
-        ...visibility,
+        ...ideaVisibility,
         reviews: {
           none: { testerId: userId, ...visibility },
         },

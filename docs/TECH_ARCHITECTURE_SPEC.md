@@ -120,7 +120,7 @@ Re-exported cleanly from `packages/shared/src/index.ts` so backend controllers a
 
 - **`errorHandler.ts`:** Exports `class AppError extends Error` (`statusCode`, `code`, `details`), `notFoundHandler`, and `errorHandler` (handles `AppError`, `ZodError` -> `400 VALIDATION_ERROR`, and fallback `500`).
 - **`auth.ts`:** Extracts JWT from `tn_access` cookie or `Bearer` header (`requireAuth`, `optionalAuth`, `requireVerifiedEmail`, `requireAdmin`), attaches `demoSessionId` from `tn_demo_sid` for demo accounts, and maps DB user via `toAuthUser()`. Rejects soft-deleted or banned accounts.
-- **`demo.ts` (`middleware/demo.ts` & `lib/demo.ts`):** `blockDemoUsers` rejects restricted demo actions with `403 DEMO_RESTRICTED`; `demoWriteRateLimiter` caps allowed demo writes at `10` writes/hour per IP; `getDemoVisibilityWhere()` & `getDemoWriteFields()` isolate demo-session content per visitor.
+- **`demo.ts` (`middleware/demo.ts` & `lib/demo.ts`):** `blockDemoUsers` rejects restricted demo actions with `403 DEMO_RESTRICTED`; `demoWriteRateLimiter` caps allowed demo writes at `10` writes/hour per IP; `getDemoVisibilityWhere()`, `getDemoIdeaVisibilityWhere()`, and `canViewerAccessIdea()` isolate demo-session content per visitor while restricting demo accounts strictly to `@demo.testnest.local` demo data (real users' ideas and profiles remain hidden).
 - **`rateLimit.ts`:** `createAuthRateLimiter(10)` (`authRateLimiter`: 10/min) and `writeRateLimiter` (60/min), bypassed in `NODE_ENV=test` unless `ENABLE_RATE_LIMIT_TEST=true`.
 - **`validate.ts`:** `validateBody(schema)` validates request bodies via Zod.
 
