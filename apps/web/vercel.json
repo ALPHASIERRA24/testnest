@@ -5,6 +5,14 @@
       "destination": "https://testnest-api.onrender.com/api/:path*"
     },
     {
+      "source": "/docs",
+      "destination": "https://testnest-api.onrender.com/docs"
+    },
+    {
+      "source": "/docs/:path*",
+      "destination": "https://testnest-api.onrender.com/docs/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

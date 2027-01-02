@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
 import { testOutbox } from '../../lib/mailer.js';
 import { prisma } from '../../lib/prisma.js';
@@ -7,6 +7,10 @@ import { prisma } from '../../lib/prisma.js';
 describe('Matching, Feed & Private Confidentiality (/api/v1/feed, /ideas/:id/*)', () => {
   const app = createApp();
   const createdEmails: string[] = [];
+
+  beforeAll(async () => {
+    await prisma.idea.deleteMany({ where: { isDemoContent: false } });
+  });
 
   beforeEach(() => {
     testOutbox.length = 0;
@@ -169,6 +173,10 @@ describe('Matching, Feed & Private Confidentiality (/api/v1/feed, /ideas/:id/*)'
     expect(lockedRes.body.locked).toBe(true);
     expect(lockedRes.body.idea).toBeUndefined();
     expect(lockedRes.body.preview.title).toBe('SecretFin UPI Vault');
+    const lockedJson = JSON.stringify(lockedRes.body);
+    expect(lockedJson).not.toContain('Confidential automated tax vault');
+    expect(lockedJson).not.toContain('advance tax');
+    expect(lockedJson).not.toContain('Auto-sweeps');
 
     const acceptRes = await matchedTester.agent.post(`/api/v1/ideas/${privateId}/accept-terms`);
     expect(acceptRes.status).toBe(200);

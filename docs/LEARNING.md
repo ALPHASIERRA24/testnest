@@ -108,3 +108,21 @@ When someone uses TestNest:
 
 1. Run `npm run seed:demo` to populate the 25 Indian demo ideas safely without touching real user accounts.
 2. Set `DEMO_MODE=true` in `apps/api/.env` and open `/` while logged out to see **"Try as a founder"** and **"Try as a tester"**. Set `DEMO_MODE=false` to hide the buttons and lock `POST /api/v1/auth/demo-login` (`404`).
+
+---
+
+## L4 — Proof of quality (OpenAPI Docs, Playwright E2E, Coverage & CTO Docs)
+
+### What changed and why it matters
+
+- **Auto-generated OpenAPI 3.0.3 (`/docs` & `/api/v1/openapi.json`):** Built [apps/api/src/lib/openapi.ts](../apps/api/src/lib/openapi.ts) directly from the existing `@testnest/shared` Zod schemas using `@asteasolutions/zod-to-openapi` (`^7.3.0`, compatible with Zod v3) and mounted interactive Swagger UI via `swagger-ui-express`. In production, `supportedSubmitMethods: ['get']` disables write-route "Try it out" mutations while keeping read inspection live, and `res.removeHeader('Content-Security-Policy')` is scoped strictly to `/docs` so API endpoints retain strict Helmet CSP.
+- **Full Golden-Path Browser E2E ([e2e/golden-path.spec.ts](../e2e/golden-path.spec.ts)):** Using Playwright Chromium against the compiled API (`dist/server.js`) and Vite SPA (`http://localhost:5173`), two specs now verify `/docs` rendering and the entire product loop: Founder signs up -> verifies email via test-only outbox (`/api/v1/auth/test-outbox`, disabled outside `NODE_ENV=test`) -> completes onboarding -> creates & publishes an idea -> matched Tester signs up in an isolated browser context -> verifies -> onboards -> finds the idea in `/feed` -> submits a structured review (with `page.clock.install()` fast-forwarding past the 45-second anti-spam timer) -> Founder sees `Very disappointed: 100%` and review insights on `/ideas/:id/report`, followed by self-cleaning teardown. Wired into [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
+- **Risky-Area Regression Tests & Coverage Telemetry:** Added `@vitest/coverage-v8` (`^3.0.5`) across all workspaces and verified:
+  - Concurrent `401` single-flight refresh lock in [apps/web/src/lib/api.test.ts](../apps/web/src/lib/api.test.ts) (`api.ts` at **98.7%** coverage — 2 simultaneous `401` calls trigger only 1 `/api/v1/auth/refresh` request).
+  - Explicit JSON redaction check on locked private ideas in [apps/api/src/modules/matching/matching.test.ts](../apps/api/src/modules/matching/matching.test.ts) (ensuring NDA-locked fields never leak into `/api/v1/ideas/:id` JSON before accepting terms) plus deterministic `beforeAll` non-demo DB cleanup.
+  - Observed workspace coverage: `@testnest/shared` **85.75%**, `@testnest/api` **71.15%**, `@testnest/web` **44.23%** across `66` total automated checks.
+- **CTO-Ready Engineering Documentation:** Rewrote [README.md](../README.md) with Mermaid architecture diagram and verified coverage numbers, expanded [DECISIONS.md](./DECISIONS.md) to 10 ADRs, and authored [SCALING.md](./SCALING.md) and [WALKTHROUGH.md](./WALKTHROUGH.md).
+
+### Key debugging takeaway
+
+Running all integration tests against a shared Postgres instance (`DATABASE_URL_TEST`) means an aborted earlier run can leave `LIVE` ideas behind. Because `getMatchedFeed` suppresses fallback ideas once `matched.length >= 5`, stale rows from a previous crashed run caused an unexpected empty `fallback` array until `beforeAll` cleanup made `matching.test.ts` idempotent. Similarly, in Playwright E2E, `/ideas/new` already matches `/\/ideas\/[^/]+$/` — asserting negative lookahead `/\/ideas\/(?!new$)[^/]+$/` prevents reading `'new'` as the published idea ID before navigation finishes.

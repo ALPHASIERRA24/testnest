@@ -1,11 +1,14 @@
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
-import express, { type Request, type Response } from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
+import swaggerUi from 'swagger-ui-express';
 import type { HealthResponse } from '@testnest/shared';
 import { env } from './config/env.js';
 import { logger } from './lib/logger.js';
+import { testOutbox } from './lib/mailer.js';
+import { getOpenApiDocument } from './lib/openapi.js';
 import { prisma } from './lib/prisma.js';
 import { initApiSentry } from './lib/sentry.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -69,6 +72,32 @@ export function createApp() {
 
   app.get('/health', handleHealth);
   app.get('/api/v1/health', handleHealth);
+
+  app.get('/api/v1/openapi.json', (_req, res) => {
+    res.status(200).json(getOpenApiDocument());
+  });
+
+  app.use(
+    '/docs',
+    (_req: Request, res: Response, next: NextFunction) => {
+      res.removeHeader('Content-Security-Policy');
+      next();
+    },
+    swaggerUi.serve,
+    swaggerUi.setup(getOpenApiDocument(), {
+      customSiteTitle: 'TestNest API Docs',
+      swaggerOptions: {
+        supportedSubmitMethods:
+          env.NODE_ENV === 'production' ? ['get'] : ['get', 'post', 'put', 'patch', 'delete'],
+      },
+    }),
+  );
+
+  if (env.NODE_ENV === 'test') {
+    app.get('/api/v1/auth/test-outbox', (_req, res) => {
+      res.status(200).json({ emails: testOutbox });
+    });
+  }
 
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/users', usersRouter);

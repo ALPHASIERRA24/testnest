@@ -2,7 +2,7 @@
 
 > **Intended Audience:** External AI reviewers, startup CTOs, and incoming engineers. Every package version, class, function, route, database model, constant, and file path below reflects the exact verified repository state on `main`.
 >
-> **Companion Study Docs:** See [DECISIONS.md](./DECISIONS.md) for all architecture trade-offs, product pivots, security evolutions, and technical challenges solved, and [LEARNING.md](./LEARNING.md) for milestone-by-milestone engineering notes.
+> **Companion Study Docs:** See [DECISIONS.md](./DECISIONS.md) for all architecture trade-offs, product pivots, security evolutions, and technical challenges solved, [SCALING.md](./SCALING.md) for 10x/100x scaling blueprints, [WALKTHROUGH.md](./WALKTHROUGH.md) for an end-to-end code trace + CTO Q&A, and [LEARNING.md](./LEARNING.md) for milestone-by-milestone engineering notes.
 
 ---
 
@@ -13,14 +13,17 @@ TestNest is an India-focused startup idea and prototype validation platform stru
 ```
 testnest/
 ├── packages/shared/          # @testnest/shared — Zod validation schemas, TypeScript types, domain enums, credit & anti-spam constants
-├── apps/api/                 # @testnest/api — Node.js 22 + Express 4 + Prisma ORM + PostgreSQL 16 (Neon) + pg-boss background queue
+├── apps/api/                 # @testnest/api — Node.js 22 + Express 4 + Prisma ORM + PostgreSQL 16 (Neon) + pg-boss background queue + /docs OpenAPI
 ├── apps/web/                 # @testnest/web — React 18 SPA + Vite 7 + React Router 7 + TanStack Query 5 + Tailwind CSS 3
-├── .github/workflows/ci.yml  # CI pipeline (Postgres 16 service container -> Prisma migrate -> build -> lint -> typecheck -> test)
+├── e2e/                      # Playwright Chromium golden-path end-to-end specs + OpenAPI /docs verification
+├── .github/workflows/ci.yml  # CI pipeline (Postgres 16 -> Prisma migrate -> build -> lint -> typecheck -> Vitest + Playwright E2E)
 ├── docs/planning/            # Build plan & launch readiness roadmap (plan.md, launch-plan.md)
 ├── docs/brand/               # Lotus-Pond UI design system (TESTNEST_BRAND.md & brand artwork archive)
 ├── docs/milestones/          # Build history & learning notes (M0–M9 + v1 Launch Pack)
 ├── docs/DECISIONS.md         # Architecture Decision Records (ADRs), product pivots & solved challenges
-├── docs/LEARNING.md          # Post-MVP launch lessons (L1–L3+)
+├── docs/SCALING.md           # Bottlenecks and upgrade path for 10x / 100x concurrency
+├── docs/WALKTHROUGH.md       # Complete request lifecycle trace + CTO interview Q&A
+├── docs/LEARNING.md          # Post-MVP launch lessons (L1–L4+)
 └── package.json              # Root scripts + Husky + lint-staged + ESLint 9 + Prettier 3
 ```
 
@@ -73,8 +76,8 @@ testnest/
 
 ### Backend API (`apps/api/package.json`)
 
-- **Dependencies:** `express` `^4.21.2`, `@prisma/client` `^6.19.2`, `@testnest/shared` `*`, `pg-boss` `^12.43.0`, `bcryptjs` `^3.0.3`, `jsonwebtoken` `^9.0.3`, `cookie-parser` `^1.4.7`, `cors` `^2.8.5`, `helmet` `^8.0.0`, `express-rate-limit` `^8.7.6`, `dotenv` `^16.4.7`, `pino` `^9.6.0`, `pino-http` `^10.4.0`, `resend` `^6.47.0`, `zod` `^3.24.2`
-- **DevDependencies:** `prisma` `^6.19.2`, `tsx` `^4.19.2`, `vitest` `^3.0.5`, `supertest` `^7.0.0`, `@types/bcryptjs`, `@types/cookie-parser`, `@types/cors`, `@types/express`, `@types/jsonwebtoken`, `@types/supertest`
+- **Dependencies:** `express` `^4.21.2`, `@prisma/client` `^6.19.2`, `@testnest/shared` `*`, `pg-boss` `^12.43.0`, `bcryptjs` `^3.0.3`, `jsonwebtoken` `^9.0.3`, `cookie-parser` `^1.4.7`, `cors` `^2.8.5`, `helmet` `^8.0.0`, `express-rate-limit` `^8.7.6`, `dotenv` `^16.4.7`, `pino` `^9.6.0`, `pino-http` `^10.4.0`, `resend` `^6.47.0`, `zod` `^3.24.2`, `@asteasolutions/zod-to-openapi` `^7.3.0`, `swagger-ui-express` `^5.0.1`
+- **DevDependencies:** `prisma` `^6.19.2`, `tsx` `^4.19.2`, `vitest` `^3.0.5`, `@vitest/coverage-v8` `^3.0.5`, `supertest` `^7.0.0`, `@types/bcryptjs`, `@types/cookie-parser`, `@types/cors`, `@types/express`, `@types/jsonwebtoken`, `@types/supertest`, `@types/swagger-ui-express` (plus root `@playwright/test` `^1.59.1` for browser E2E)
 
 ### Frontend Web (`apps/web/package.json`)
 
@@ -108,7 +111,8 @@ Re-exported cleanly from `packages/shared/src/index.ts` so backend controllers a
 ### Entry Points & Environment
 
 - **`config/env.ts`:** Validates environment variables via `zod` (`envSchema`) and exports `env` (including `TRUST_PROXY_HOPS`, `AI_MODEL`, optional `SENTRY_DSN`) + `getActiveDatabaseUrl()` (picks `DATABASE_URL_TEST` when `NODE_ENV=test`).
-- **`app.ts`:** `createApp()` initializes optional Sentry (`initApiSentry()`), configures `app.set('trust proxy', env.TRUST_PROXY_HOPS)`, registers `helmet()`, `cors({ origin: allowedOrigins, credentials: true })`, `express.json({ limit: '1mb' })`, `cookieParser()`, `pinoHttp({ logger })`, health checks (`/health`, `/api/v1/health`), 22 router mounts under `/api/v1/*`, `notFoundHandler`, and `errorHandler`.
+- **`app.ts`:** `createApp()` initializes optional Sentry (`initApiSentry()`), configures `app.set('trust proxy', env.TRUST_PROXY_HOPS)`, registers `helmet()`, `cors({ origin: allowedOrigins, credentials: true })`, `express.json({ limit: '1mb' })`, `cookieParser()`, `pinoHttp({ logger })`, health checks (`/health`, `/api/v1/health`), OpenAPI 3.0.3 spec & interactive Swagger UI (`/api/v1/openapi.json`, `/docs` with `supportedSubmitMethods: ['get']` in production), `NODE_ENV=test`-only email test outbox (`/api/v1/auth/test-outbox`), 22 router mounts under `/api/v1/*`, `notFoundHandler`, and `errorHandler`.
+- **`lib/openapi.ts`:** Builds the OpenAPI 3.0.3 document from `@testnest/shared` Zod schemas via `@asteasolutions/zod-to-openapi`.
 - **`server.ts`:** Starts Express server on `env.PORT`, starts `pg-boss` via `startJobQueue()`, and handles graceful `SIGINT` / `SIGTERM` shutdown (`stopJobQueue()` -> `server.close()` -> `prisma.$disconnect()`).
 
 ### Core Libraries (`apps/api/src/lib/`)
@@ -249,20 +253,21 @@ PostgreSQL 16 (Neon Serverless Postgres in cloud environments) managed via Prism
 
 ### CI Pipeline (`.github/workflows/ci.yml`)
 
-Triggered on `push` and `pull_request` to `main`: starts `postgres:16`, runs `npm ci`, `npm run db:generate`, `npm run db:migrate:deploy`, `npm run build`, `npm run lint`, `npm run typecheck`, and `npm test`.
+Triggered on `push` and `pull_request` to `main`: starts `postgres:16`, runs `npm ci`, `npm run db:generate`, `npm run db:migrate:deploy`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test`, installs Playwright Chromium, and executes `npm run test:e2e`.
 
-### Test Coverage Inventory (26 Test Files · 62 Tests)
+### Test Coverage Inventory (27 Vitest Files · 64 Unit/Integration Tests + 2 Playwright E2E Specs)
 
-- **`@testnest/shared` (`1` file, `3` tests):** `enums.test.ts`
-- **`@testnest/api` (`15` files, `41` tests):** `app.test.ts`, `db.test.ts`, `auth.test.ts`, `securityDemo.test.ts`, `users.test.ts`, `ideas.test.ts`, `matching.test.ts`, `scoreMatch.test.ts`, `feedback.test.ts`, `quality.test.ts`, `reports.test.ts`, `buildHumanReport.test.ts`, `checkins.test.ts`, `ai.test.ts`, `launchPack.test.ts`
-- **`@testnest/web` (`10` files, `18` tests):** `HomePage.test.tsx`, `AuthPages.test.tsx`, `DemoUx.test.tsx`, `OnboardingPages.test.tsx`, `IdeasPages.test.tsx`, `FeedPage.test.tsx`, `ReviewPage.test.tsx`, `TestsPage.test.tsx`, `IdeaReportPage.test.tsx`, `LaunchPackPages.test.tsx`
+- **`@testnest/shared` (`1` file, `3` tests · `85.75%` stmts/lines):** `enums.test.ts`
+- **`@testnest/api` (`15` files, `42` tests · `71.15%` stmts/lines):** `app.test.ts`, `db.test.ts`, `auth.test.ts`, `securityDemo.test.ts`, `users.test.ts`, `ideas.test.ts`, `matching.test.ts`, `scoreMatch.test.ts`, `feedback.test.ts`, `quality.test.ts`, `reports.test.ts`, `buildHumanReport.test.ts`, `checkins.test.ts`, `ai.test.ts`, `launchPack.test.ts`
+- **`@testnest/web` (`11` files, `19` tests · `44.23%` stmts/lines):** `api.test.ts`, `HomePage.test.tsx`, `AuthPages.test.tsx`, `DemoUx.test.tsx`, `OnboardingPages.test.tsx`, `IdeasPages.test.tsx`, `FeedPage.test.tsx`, `ReviewPage.test.tsx`, `TestsPage.test.tsx`, `IdeaReportPage.test.tsx`, `LaunchPackPages.test.tsx`
+- **Playwright E2E (`1` spec, `2` tests):** `e2e/golden-path.spec.ts` (`/docs` Swagger UI + Founder signup/publish -> Tester feed/review -> Founder PMF report)
 
 ### Hosting Topology & Pre-Scale Hardening Notes
 
 - **Recommended Hosting (Option A First-Party Rewrite):**
-  - `apps/web` -> Static CDN on **Vercel** with `apps/web/vercel.json` proxying `/api/:path*` to the Render API so auth cookies stay first-party (`sameSite: 'lax'`) across all browsers including Safari/iOS.
+  - `apps/web` -> Static CDN on **Vercel** with `apps/web/vercel.json` proxying `/api/:path*` and `/docs` to the Render API so auth cookies stay first-party (`sameSite: 'lax'`) across all browsers including Safari/iOS.
   - `apps/api` -> Always-on Node 22 container (**Render**, **Railway**, or **Fly.io** — _not_ serverless functions, because `server.ts` runs `app.listen()` + `pg-boss` worker polling) with `TRUST_PROXY_HOPS` configured.
   - Database -> **Neon Serverless PostgreSQL**
-- **Known Gaps Before High-Concurrency Scale:**
+- **Known Gaps Before High-Concurrency Scale (detailed in [SCALING.md](./SCALING.md)):**
   1. **Multi-replica scaling:** Replace in-memory `express-rate-limit` store with Redis/Upstash and extract `pg-boss` workers into a standalone worker service when scaling beyond 1 API instance.
-  2. **Production ops & E2E:** Set `RESEND_API_KEY`, configure `SENTRY_DSN` / `VITE_SENTRY_DSN`, and add Playwright browser E2E checks in CI.
+  2. **Production ops:** Set `RESEND_API_KEY` and configure `SENTRY_DSN` / `VITE_SENTRY_DSN` before public launch in L5.

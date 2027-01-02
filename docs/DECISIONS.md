@@ -76,6 +76,20 @@
   3. Deep Market Research (`POST /ai-report`) queries Tavily first, passes web snippets to Gemini with `AbortSignal.timeout`, Zod-validates output JSON, and strips any cited URL not in the retrieved Tavily allowlist (`sanitizeGroundedResearch()`), capped at 3 reports/founder/day.
 - **Why:** Prevents fabricated citations, protects free-tier quota, and gives a clean `"not configured"` fallback when keys are absent.
 
+### ADR-09: `bcryptjs` (`BCRYPT_COST = 12`) over `argon2` Native Addons
+
+- **Context:** Windows local development + Linux CI/Render deploys need reliable, zero-C++-toolchain password hashing.
+- **Decision:** Async `bcryptjs` with work factor `12` (`await bcrypt.hash` / `await bcrypt.compare`).
+- **Why:** Pure JS/async wrapper avoids native node-gyp compilation failures across Windows & Render containers while keeping password cracking computationally expensive and non-blocking on the Node event loop.
+- **Trade-off:** ~200–350ms CPU cost per hash/compare vs ~100ms in native Argon2id; mitigated by `authRateLimiter` (`10/min/IP`).
+
+### ADR-10: PostgreSQL Generated `tsvector` GIN Full-Text Search over Algolia/Typesense
+
+- **Context:** Founders & testers need fast keyword + prefix search across ideas and people at `$0` external infra cost.
+- **Decision:** Database-level `tsvector` columns + GIN indexes on `Idea` (`english`) and `User` (`simple`), queried with prefix `to_tsquery('...:*')` + `ts_rank` filtering in [search/routes.ts](../apps/api/src/modules/search/routes.ts).
+- **Why:** Stays transactional with Postgres (zero dual-write indexing lag, `$0`), respects SQL privacy/demo filters natively, and scales cleanly to hundreds of thousands of rows.
+- **Trade-off:** Less typo-tolerant than dedicated SaaS search; upgrade path is `pg_trgm` or Typesense if typo correction becomes critical.
+
 ---
 
 ## 3. Real Technical Challenges & Gotchas We Solved

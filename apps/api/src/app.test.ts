@@ -43,4 +43,20 @@ describe('API Health & Error Handling', () => {
     expect(res.status).toBe(200);
     expect(Object.keys(res.body).sort()).toEqual(['database', 'ok', 'service', 'timestamp']);
   });
+
+  it('serves OpenAPI JSON spec and Swagger UI at /docs', async () => {
+    const specRes = await request(app).get('/api/v1/openapi.json');
+    expect(specRes.status).toBe(200);
+    expect(specRes.body.openapi).toBe('3.0.3');
+    expect(specRes.body.paths['/api/v1/auth/signup']).toBeDefined();
+    expect(specRes.body.paths['/api/v1/ideas']).toBeDefined();
+    expect(specRes.body.paths['/api/v1/feed/matched']).toBeDefined();
+    expect(specRes.body.paths['/api/v1/ideas/{id}/report']).toBeDefined();
+    expect(specRes.body.paths['/api/v1/checkins/{id}']).toBeDefined();
+    expect(specRes.body.components.securitySchemes.cookieAuth).toBeDefined();
+
+    const docsRes = await request(app).get('/docs/');
+    expect(docsRes.status).toBe(200);
+    expect(docsRes.text).toContain('TestNest API Docs');
+  });
 });
